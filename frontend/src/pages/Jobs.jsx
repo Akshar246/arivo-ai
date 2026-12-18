@@ -899,10 +899,10 @@ export default function Jobs({ onNavigate }) {
               </div>
             ) : error ? (
               <div className="aj-msg-card">
-                <h3>Backend Disconnected</h3>
+                <h3>Search is waking up</h3>
                 <p>
-                  Unable to reach the Python APIs. Please ensure the server is
-                  running on port 8000.
+                  The job service didn't respond. It sleeps when nobody has
+                  used it for a while, so try again in a minute.
                 </p>
                 <button className="aj-btn-primary" onClick={() => runSearch()}>
                   Retry

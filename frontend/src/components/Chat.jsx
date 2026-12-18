@@ -633,8 +633,8 @@ export default function Chat() {
                   {Ic.shield()} Real-Time DB Hooks
                 </div>
                 <div className="ctx-desc">
-                  Your answers are cross-referenced with 120,402 active UK Visa
-                  Sponsors.
+                  Your answers are cross-referenced with 120,000+ licensed UK visa
+                  sponsors.
                 </div>
                 <div className="ctx-value text-teal">Status: Synced</div>
               </div>
