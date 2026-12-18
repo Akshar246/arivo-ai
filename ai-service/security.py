@@ -25,7 +25,7 @@ import jwt
 import requests
 from fastapi import HTTPException, Request
 
-PUBLIC_PATHS = {"/"}
+PUBLIC_PATHS = {"/", "/health"}
 
 
 def auth_enabled():

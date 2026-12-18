@@ -1,3 +1,5 @@
+from fastapi.responses import JSONResponse
+import time
 # ─────────────────────────────────────────────
 # This stops the default urllib request from
 # conflicting with our requests library
@@ -59,7 +61,11 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 # Without this — browser blocks all requests
 # ─────────────────────────────────────────────
 _default_origins = "http://localhost:5173,http://localhost:3000,https://arivo-ai-xi.vercel.app,https://arivo-ai.vercel.app"
-_allowed_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", _default_origins).split(",") if o.strip()]
+_allowed_origins = [
+    o.strip()
+    for o in os.getenv("ALLOWED_ORIGINS", _default_origins).split(",")
+    if o.strip()
+]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
@@ -81,8 +87,10 @@ async def limit_body_size(request: Request, call_next):
         too_big = True
     if too_big:
         from fastapi.responses import JSONResponse
+
         return JSONResponse({"detail": "Request too large"}, status_code=413)
     return await call_next(request)
+
 
 # ─────────────────────────────────────────────
 # LLM SETUP
@@ -90,7 +98,15 @@ async def limit_body_size(request: Request, call_next):
 # temperature=0.4 means fairly factual responses
 # not too creative, not too robotic
 # ─────────────────────────────────────────────
-llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0.4)
+PRIMARY_MODEL = "openai/gpt-oss-120b"
+BACKUP_MODEL = "openai/gpt-oss-20b"
+
+primary_llm = ChatGroq(model=PRIMARY_MODEL, temperature=0.4)
+backup_llm = ChatGroq(model=BACKUP_MODEL, temperature=0.4)
+
+# If the primary call fails (model retired, rate limit, outage),
+# LangChain retries the same request on the backup model.
+llm = primary_llm.with_fallbacks([backup_llm])
 
 # ─────────────────────────────────────────────
 # RAG SETUP
@@ -203,8 +219,14 @@ _match_cache = {"set": None, "size": -1, "index": None}
 
 
 def _sponsor_index(sponsors_set):
-    if _match_cache["set"] is not sponsors_set or _match_cache["size"] != len(sponsors_set):
-        _match_cache.update(set=sponsors_set, size=len(sponsors_set), index=sponsor_match.build_index(sponsors_set))
+    if _match_cache["set"] is not sponsors_set or _match_cache["size"] != len(
+        sponsors_set
+    ):
+        _match_cache.update(
+            set=sponsors_set,
+            size=len(sponsors_set),
+            index=sponsor_match.build_index(sponsors_set),
+        )
     return _match_cache["index"]
 
 
@@ -244,7 +266,9 @@ def rescue_sponsor_via_reed(title, company, location="london"):
             "locationName": location or "london",
             "resultsToTake": 5,
         }
-        response = http_requests.get(url, params=params, auth=(reed_key, ""), timeout=15)
+        response = http_requests.get(
+            url, params=params, auth=(reed_key, ""), timeout=15
+        )
         if response.status_code != 200:
             return None
 
@@ -407,7 +431,9 @@ def fetch_reed_jobs(query, max_results=25, location="london"):
             "locationName": location or "london",
             "resultsToTake": max_results,
         }
-        response = http_requests.get(url, params=params, auth=(reed_key, ""), timeout=15)
+        response = http_requests.get(
+            url, params=params, auth=(reed_key, ""), timeout=15
+        )
         if response.status_code != 200:
             print(f"Reed error: {response.status_code}")
             return []
@@ -572,9 +598,15 @@ Job role:"""
     if not part_time:  # board feeds carry no reliable part-time flag
         try:
             found = sponsor_boards.search(
-                sponsor_boards.ensure_fresh(load_sponsors_quick), clean_query, location, limit=60
+                sponsor_boards.ensure_fresh(load_sponsors_quick),
+                clean_query,
+                location,
+                limit=60,
             )
-            board_docs = [Document(page_content=f"{j['company']} | {j['title']}", metadata=j) for j in found]
+            board_docs = [
+                Document(page_content=f"{j['company']} | {j['title']}", metadata=j)
+                for j in found
+            ]
         except Exception as e:
             print(f"Sponsor boards error: {e}")
     print(f"Sponsor boards: {len(board_docs)} direct jobs")
@@ -639,7 +671,62 @@ class SkillGapAnalyseRequest(BaseModel):
 @app.get("/")
 def health_check():
     # Simple check to confirm service is running
-    return {"status": "Arivo AI Service is running", "auth": "on" if security.auth_enabled() else "off"}
+    return {
+        "status": "Arivo AI Service is running",
+        "auth": "on" if security.auth_enabled() else "off",
+    }
+
+
+# Health check: "/" only proves the server is up. This tests the parts
+# that can fail while the server still says "running".
+_llm_health = {"checked_at": 0.0, "result": None}
+LLM_CHECK_SECONDS = 300
+
+
+def _check_model(model):
+    try:
+        model.invoke("Reply with the word ok")
+        return "ok"
+    except Exception as e:
+        return f"error: {type(e).__name__}"
+
+
+def _check_llms():
+    now = time.time()
+    if _llm_health["result"] and now - _llm_health["checked_at"] < LLM_CHECK_SECONDS:
+        return _llm_health["result"]
+    result = {
+        "llm_primary": _check_model(primary_llm),
+        "llm_backup": _check_model(backup_llm),
+    }
+    _llm_health.update(checked_at=now, result=result)
+    return result
+
+
+@app.get("/health")
+def health():
+    checks = dict(_check_llms())
+
+    try:
+        sponsors = load_sponsors_quick()
+        checks["sponsor_list"] = f"ok ({len(sponsors)})" if sponsors else "error: empty"
+    except Exception as e:
+        checks["sponsor_list"] = f"error: {type(e).__name__}"
+
+    try:
+        checks["chromadb"] = f"ok ({vectorstore._collection.count()} docs)"
+    except Exception as e:
+        checks["chromadb"] = f"error: {type(e).__name__}"
+
+    keys = ("GROQ_API_KEY", "ADZUNA_APP_ID", "ADZUNA_API_KEY", "REED_API_KEY")
+    missing = [k for k in keys if not os.getenv(k)]
+    checks["api_keys"] = "ok" if not missing else f"missing: {', '.join(missing)}"
+
+    healthy = all(str(v).startswith("ok") for v in checks.values())
+    return JSONResponse(
+        status_code=200 if healthy else 503,
+        content={"status": "healthy" if healthy else "degraded", "checks": checks},
+    )
 
 
 @app.post("/chat")
@@ -855,7 +942,9 @@ async def extract_pdf(file: UploadFile = File(...)):
     # We need a file path for pdfplumber to read
     content = await file.read(5_000_001)
     if len(content) > 5_000_000:
-        raise HTTPException(status_code=413, detail="That file is too large (5 MB maximum)")
+        raise HTTPException(
+            status_code=413, detail="That file is too large (5 MB maximum)"
+        )
     if not content.startswith(b"%PDF-"):  # the type the client reports can be faked
         raise HTTPException(status_code=400, detail="That file isn't a valid PDF")
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
@@ -1520,7 +1609,18 @@ def _reed_description_by_id(job_id):
 
 def _norm_company(name):
     n = re.sub(r"[^a-z0-9 ]", " ", (name or "").lower())
-    drop = {"ltd", "limited", "plc", "llp", "inc", "uk", "group", "the", "co", "company"}
+    drop = {
+        "ltd",
+        "limited",
+        "plc",
+        "llp",
+        "inc",
+        "uk",
+        "group",
+        "the",
+        "co",
+        "company",
+    }
     return " ".join(w for w in n.split() if w not in drop)
 
 
@@ -1537,7 +1637,11 @@ def find_reed_twin_description(title, company, location="london"):
             return None
         r = http_requests.get(
             "https://www.reed.co.uk/api/1.0/search",
-            params={"keywords": title, "locationName": location or "london", "resultsToTake": 25},
+            params={
+                "keywords": title,
+                "locationName": location or "london",
+                "resultsToTake": 25,
+            },
             auth=(reed_key, ""),
             timeout=10,
         )
@@ -1632,7 +1736,8 @@ def sponsor_boards_status():
 def warm_sponsor_boards():
     # Load direct employer jobs in the background so the first search is not slow
     threading.Thread(
-        target=lambda: sponsor_boards.ensure_fresh(load_sponsors_quick, wait=0), daemon=True
+        target=lambda: sponsor_boards.ensure_fresh(load_sponsors_quick, wait=0),
+        daemon=True,
     ).start()
 
 
@@ -1643,7 +1748,12 @@ def scout_analyse(request: dict):
     # and returns a short list with the evidence for every pick. Nothing is stored here.
     role = str(request.get("role") or "").strip()[:120]
     if not role:
-        return {"picks": [], "skipped_no_sponsorship": 0, "considered": 0, "error": "No target role set"}
+        return {
+            "picks": [],
+            "skipped_no_sponsorship": 0,
+            "considered": 0,
+            "error": "No target role set",
+        }
     body = {
         "query": role,
         "location": str(request.get("location") or "london")[:100],
@@ -1655,7 +1765,9 @@ def scout_analyse(request: dict):
     limit = max(1, min(int(request.get("limit") or 5), 10))
     skills = [str(x)[:60] for x in (request.get("skills") or [])[:100]]
     seen = [str(x)[:500] for x in (request.get("seen") or [])[:1000]]
-    picks, skipped = scout.pick(found.get("jobs", []), role, skills, seen=seen, limit=limit)
+    picks, skipped = scout.pick(
+        found.get("jobs", []), role, skills, seen=seen, limit=limit
+    )
     return {
         "picks": picks,
         "skipped_no_sponsorship": skipped,
@@ -2185,8 +2297,19 @@ Return ONLY a JSON array. Each item:
 
 
 _HEDGES = [
-    "i think", "i guess", "maybe", "kind of", "sort of", "a bit", "a little",
-    "probably", "hopefully", "not sure", "i just", "just a", "only a",
+    "i think",
+    "i guess",
+    "maybe",
+    "kind of",
+    "sort of",
+    "a bit",
+    "a little",
+    "probably",
+    "hopefully",
+    "not sure",
+    "i just",
+    "just a",
+    "only a",
 ]
 
 
@@ -2197,8 +2320,12 @@ def answer_signals(answer):
     lowered = answer.lower()
     return {
         "words": len(words),
-        "i_count": sum(1 for w in low if w in ("i", "i'm", "i've", "i'd", "i'll", "my", "me")),
-        "we_count": sum(1 for w in low if w in ("we", "we're", "we've", "we'd", "our", "us")),
+        "i_count": sum(
+            1 for w in low if w in ("i", "i'm", "i've", "i'd", "i'll", "my", "me")
+        ),
+        "we_count": sum(
+            1 for w in low if w in ("we", "we're", "we've", "we'd", "our", "us")
+        ),
         "numbers": len(
             re.findall(
                 r"£\s?\d[\d,.]*|\d[\d,.]*\s?%|\b\d+(?:[.,]\d+)?\b"
@@ -2224,7 +2351,9 @@ class InterviewFeedbackRequest(BaseModel):
 def interview_feedback(request: InterviewFeedbackRequest):
     answer = (request.answer or "").strip()
     if len(answer) < 20:
-        return {"error": "Write a fuller answer first (at least a couple of sentences)."}
+        return {
+            "error": "Write a fuller answer first (at least a couple of sentences)."
+        }
     desc = (request.description or "").strip()[:2000]
     desc_block = ("Job description excerpt:\n" + desc) if desc else ""
     signals = answer_signals(answer)
@@ -2261,7 +2390,10 @@ Return ONLY a JSON object:
             "improvements": [str(x) for x in data.get("improvements", [])][:3],
             "stronger_opening": str(data.get("stronger_opening", "")).strip(),
             "uk_lens": [
-                {"point": str(i.get("point", "")).strip(), "fix": str(i.get("fix", "")).strip()}
+                {
+                    "point": str(i.get("point", "")).strip(),
+                    "fix": str(i.get("fix", "")).strip(),
+                }
                 for i in data.get("uk_lens", [])
                 if isinstance(i, dict) and i.get("point")
             ][:3],
@@ -2296,8 +2428,14 @@ Return ONLY a JSON object:
     try:
         data = _llm_json(prompt)
         return {
-            "requirements": [str(x).strip() for x in data.get("requirements", []) if str(x).strip()][:6],
-            "questions_to_ask": [str(x).strip() for x in data.get("questions_to_ask", []) if str(x).strip()][:5],
+            "requirements": [
+                str(x).strip() for x in data.get("requirements", []) if str(x).strip()
+            ][:6],
+            "questions_to_ask": [
+                str(x).strip()
+                for x in data.get("questions_to_ask", [])
+                if str(x).strip()
+            ][:5],
         }
     except Exception as e:
         print(f"Interview pack error: {e}")
@@ -2383,7 +2521,12 @@ Return ONLY a JSON array. Each item:
         return {"error": "Could not draft questions from your CV. Try again."}
 
     questions = _ground_cv_questions(items, cv, count)
-    return {"questions": questions, "dropped": max(0, len(items) - len(questions)) if isinstance(items, list) else 0}
+    return {
+        "questions": questions,
+        "dropped": (
+            max(0, len(items) - len(questions)) if isinstance(items, list) else 0
+        ),
+    }
 
 
 # ─────────────────────────────────────────────
