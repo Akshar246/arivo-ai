@@ -50,3 +50,8 @@ If the site's address changes, update `ALLOWED_ORIGINS` on the Space and the `co
 - **Suspected leaked `AI_SERVICE_KEY`:** change it on Render and the Space.
 - **A key for a third-party service leaked:** revoke it with that provider first, then replace it.
 - **Reporting a problem:** email the address in the README.
+
+## orjson (accepted risk, review by 31 Jan 2027)
+- Advisories PYSEC-2026-4403 to 4406, disclosed December 2026. No fixed release exists.
+- Only pulled in by chromadb, which runs embedded and is not exposed as a server. Arivo's own code does not use orjson.
+- Plan: upgrade as soon as chromadb or orjson ships a fix, or switch to a maintained fork once it is confirmed as a drop-in.
