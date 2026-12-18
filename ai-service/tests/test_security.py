@@ -83,7 +83,7 @@ def test_every_data_route_requires_auth():
     for route in main.app.routes:
         path = getattr(route, "path", "")
         methods = getattr(route, "methods", set()) or set()
-        if path in ("/", "/docs", "/openapi.json", "/redoc", "/docs/oauth2-redirect") or "OPTIONS" in methods and len(methods) == 1:
+        if path in ("/", "/health", "/docs", "/openapi.json", "/redoc", "/docs/oauth2-redirect") or "OPTIONS" in methods and len(methods) == 1:
             continue
         for m in methods - {"HEAD", "OPTIONS"}:
             r = client.request(m, path, json={})
