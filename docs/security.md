@@ -7,7 +7,7 @@ that are accepted for now. Nothing here replaces a professional review before a 
 
 | Area | Protection |
 |---|---|
-| **AI service** | Every route needs a signed login token (or the backend's service key). Per-caller rate limits. Request bodies capped at 1 MB (6 MB for CV upload). Every field has a length limit. API docs hidden. CORS allows only listed sites. |
+| **AI service** | Every route needs a signed login token (or the backend's service key), except the two status checks `/` and `/health`, which return no user data. Per-caller rate limits. Request bodies capped at 1 MB (6 MB for CV upload). Every field has a length limit. API docs hidden. CORS allows only listed sites. |
 | **Fetching job pages** | The only place the service fetches a client-supplied URL. HTTPS only, only reed.co.uk and adzuna sites, every redirect re-checked, never to private or internal addresses (prevents server-side request forgery). |
 | **Sign-in** | bcrypt passwords. Signed sessions (7 days, or 30 with "keep me signed in"). Rate limits on sign-in, sign-up, reset and email routes. Sessions issued before a password reset stop working. A login token in the address bar is never accepted. |
 | **Reset and confirmation links** | Random one-time tokens, only their SHA-256 hash is stored. Same answer whether or not an address has an account. |

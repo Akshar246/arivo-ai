@@ -342,7 +342,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
     }
     setRecheckLoading(false);
   };
-  // UNIQUE FEATURE: Application Intelligence Dashboard when empty
+  // Empty state: shown before a job is selected
   if (!job) {
     return (
       <div className="aj-detail-empty fade-in">
@@ -389,7 +389,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
         .filter(Boolean)
     : [];
 
-  // RARE FEATURE: The Backdoor Application (Networking Bridge)
+  // Sends a networking-message prompt to the Coach
   const handleNetworkBridge = () => {
     const prompt = `I want to apply for the ${job.title} role at ${job.company}. Write a highly-tailored, 75-word LinkedIn connection request to the hiring manager. I am an international student looking for sponsorship. Make it sound professional, confident, and focus on value, not begging for a visa.`;
     sessionStorage.setItem("arivo_pending_coach_prompt", prompt);
@@ -437,7 +437,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
         )}
       </div>
 
-      {/* THE $100M ACTION BAR */}
+      {/* Job actions */}
       <div className="aj-detail-actions">
         {job.url && (
           <a
@@ -450,7 +450,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
           </a>
         )}
 
-        {/* NEW FEATURE: Networking Bridge */}
+        {/* Networking message via the Coach */}
         <button className="aj-network-btn" onClick={handleNetworkBridge}>
           {Ic.sparkle()} Draft Networking Message
         </button>
@@ -579,7 +579,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
 // ─────────────────────────────────────────────────────────────
 export default function Jobs({ onNavigate }) {
   const { token } = useAuth();
-  // ESLINT FIX: Initialize all default values dynamically inside useState
+  // Defaults are read lazily inside useState
   const [query, setQuery] = useState(() => {
     const context = readLS("arivo_pf_context", {});
     return context.targetRole || "Software Engineer";
@@ -592,7 +592,7 @@ export default function Jobs({ onNavigate }) {
   // eslint-disable-next-line no-unused-vars
   const [categories, setCategories] = useState([]);
 
-  // ESLINT FIX: Pre-set loading and searched to true for the Auto-Feed
+  // Start in the loading state because the feed loads on mount
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [jobs, setJobs] = useState([]);
@@ -604,7 +604,7 @@ export default function Jobs({ onNavigate }) {
   const [selectedKey, setSelectedKey] = useState(null);
   const [viewTab, setViewTab] = useState("results");
   const [fullDescs, setFullDescs] = useState({});
-  // ZERO-CLICK AUTO-FEED FEATURE (ESLint Strict Fix)
+  // Load jobs for the student's target role on first visit
   useEffect(() => {
     let isMounted = true;
     const fetchInitialJobs = async () => {
@@ -895,7 +895,7 @@ export default function Jobs({ onNavigate }) {
             {loading ? (
               <div className="aj-loading">
                 <div className="aj-spinner"></div>
-                <p>Querying live endpoints & Home Office register...</p>
+                <p>Searching live listings and the Home Office register...</p>
               </div>
             ) : error ? (
               <div className="aj-msg-card">

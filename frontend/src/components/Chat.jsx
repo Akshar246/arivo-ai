@@ -231,10 +231,9 @@ const COACH_MODES = [
 ];
 
 const LOADING_PHRASES = [
-  "Initializing semantic engine...",
-  "Cross-referencing Home Office DB...",
-  "Analyzing UK market vectors...",
-  "Evaluating cultural tone fit...",
+  "Reading your question...",
+  "Checking live listings where relevant...",
+  "Writing your answer...",
 ];
 
 // ── Rich Text Parser ──────────────────────────────────────────
@@ -325,7 +324,7 @@ export default function Chat() {
       return [
         {
           role: "arivo",
-          text: `System ready, ${firstName}. I am the Arivo Career Engine. Unlike standard AI, I am directly hooked into the UK Home Office database and your personal CV context. Select a module on the left to begin.`,
+          text: `Hi ${firstName}, I'm Arivo's career coach. When you ask about jobs or employers, I look at live UK listings and the Home Office sponsor register before answering. Pick a mode to begin.`,
         },
       ];
     }
@@ -400,7 +399,7 @@ export default function Chat() {
         {
           role: "arivo",
           isError: true,
-          text: "System Error: Unable to reach the AI Engine. Please check your connection.",
+          text: "I couldn't reach the coach just now. It may be waking up, so try again in a minute.",
           time: now(),
         },
       ]);
@@ -489,8 +488,8 @@ export default function Chat() {
                 <div className="es-icon">{currentModeData.icon}</div>
                 <h3>{currentModeData.name}</h3>
                 <p>
-                  Not just another chatbot. Grounded in verified UK Home Office
-                  data and your personal CV context.
+                  Answers about jobs draw on live UK listings and the Home
+                  Office sponsor register.
                 </p>
 
                 {/* DYNAMIC SMART PROMPTS */}
@@ -588,7 +587,7 @@ export default function Chat() {
                   setMessages([
                     {
                       role: "arivo",
-                      text: `System ready, ${firstName}. I am the Arivo Career Engine. Unlike standard AI, I am directly hooked into the UK Home Office database and your personal CV context. Select a module on the left to begin.`,
+                      text: `Hi ${firstName}, I'm Arivo's career coach. When you ask about jobs or employers, I look at live UK listings and the Home Office sponsor register before answering. Pick a mode to begin.`,
                     },
                   ]);
                 }}
@@ -636,14 +635,12 @@ export default function Chat() {
                   Your answers are cross-referenced with 120,000+ licensed UK visa
                   sponsors.
                 </div>
-                <div className="ctx-value text-teal">Status: Synced</div>
               </div>
               <div className="ctx-card active">
-                <div className="ctx-header">{Ic.server()} Adzuna Live Feed</div>
+                <div className="ctx-header">{Ic.server()} Live job listings</div>
                 <div className="ctx-desc">
-                  Scoring against current London job market requirements.
+                  Job questions use current listings from Adzuna and Reed.
                 </div>
-                <div className="ctx-value text-teal">Status: Online</div>
               </div>
             </div>
             <div className="ctx-group">
@@ -653,7 +650,7 @@ export default function Chat() {
                   {Ic.target()} Profile Targeting
                 </div>
                 <div className="ctx-value">
-                  {currentUser?.targetRole || "Software Engineer"}
+                  {currentUser?.targetRole || "Not set yet. Add it in your profile."}
                 </div>
               </div>
             </div>

@@ -181,7 +181,8 @@ What is not covered yet: automated tests for the React screens. They are checked
 ```bash
 git clone https://github.com/Akshar246/arivo-ai.git
 cd arivo-ai
-cp .env.example .env        # then fill in your own keys
+cp .env.example backend/.env       # then fill in your own keys
+cp .env.example ai-service/.env    # Docker Compose reads these two files
 docker compose up --build
 ```
 
@@ -189,8 +190,9 @@ Frontend on `:3000`, backend on `:5001`, AI service on `:8000`. Without Docker, 
 
 | Variable | Used by | Purpose |
 |---|---|---|
-| `MONGODB_URI`, `JWT_SECRET` | backend | Database and session signing |
+| `MONGODB_URI` | backend | Database |
 | `GROQ_API_KEY` | AI service | Language model |
+| `HF_TOKEN` | AI service | Optional, faster embedding-model downloads |
 | `REED_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_API_KEY` | AI service | Job sources |
 | `AI_SERVICE_URL` | backend | Where the backend reaches the AI service |
 | `FRONTEND_URL` | backend | Used to build the links in emails |

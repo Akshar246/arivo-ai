@@ -94,7 +94,7 @@ async def limit_body_size(request: Request, call_next):
 
 # ─────────────────────────────────────────────
 # LLM SETUP
-# Connect to Groq — runs LLaMA 3.3 70B for free
+# Groq hosts the models; a backup model takes over if the primary fails
 # temperature=0.4 means fairly factual responses
 # not too creative, not too robotic
 # ─────────────────────────────────────────────
@@ -206,11 +206,10 @@ def load_sponsors_quick():
 
 
 # ─────────────────────────────────────────────
-# CHECK IF COMPANY IS OFFICIAL TIER 2 SPONSOR
-# Checks the company name against the real
-# Home Office register — not a hardcoded list
-# Uses partial matching to handle variations like
-# "Revolut Ltd" matching "Revolut"
+# CHECK IF A COMPANY IS ON THE SKILLED WORKER REGISTER
+# Checks the company name against the live
+# Home Office register using the strict matcher
+# in sponsor_match.py (no partial-name matches)
 # ─────────────────────────────────────────────
 # The matcher index is built once per register load (building it for ~122,000 names on every
 # call would be far too slow). Holding the set itself, not just its id, stops a new set that
