@@ -2,12 +2,20 @@ import { useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import ThemeToggle from "../components/ThemeToggle";
+import FlapBoard from "../components/FlapBoard";
+import { BOARD_ROWS, REGISTER_DATE } from "../data/sponsorBoard";
+import "@fontsource/barlow/latin-400.css";
+import "@fontsource/barlow/latin-600.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "./landing.css";
 
-// ─────────────────────────────────────────────────────────────
-// PREMIUM AUTHENTICATION · Arivo AI (V2 Architecture)
-// Features: Pre-Signup Sponsor Radar, Strict ESLint fixes,
-// OAuth Bridges, and unified Profile alignment.
-// ─────────────────────────────────────────────────────────────
+// Sign in, create account and password reset.
+// Styled with the landing page tokens (.lp in landing.css) so the two match.
+
+const BOARD_COLUMNS = [
+  { key: "name", w: 13, label: "Employer", shortKey: "short" },
+  { key: "status", w: 8, label: "Sponsor licence", fixed: "Licensed", tone: "amber" },
+];
 
 const API = `${import.meta.env.VITE_API_URL}/api/auth`;
 const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -251,7 +259,7 @@ function Field({
   );
 }
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, onBack }) {
   const { login } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -365,52 +373,40 @@ export default function Login({ onLogin }) {
   );
 
   return (
-    <div className="auth-layout ivory">
+    <div className="auth-layout lp">
       <style>{styles}</style>
 
-      {/* ── LEFT PANEL: Brand & Proof ────────────────────────── */}
+      {/* Brand panel */}
       <aside className="brand-panel">
-        <div className="ambient-orb orb-1"></div>
-        <div className="ambient-orb orb-2"></div>
-        <div className="bg-grid-overlay"></div>
-
-        <div className="brand-content fade-up">
-          <div className="brand-logo">Arivo AI</div>
-          <h1 className="brand-headline">
-            Stop sending CVs into the{" "}
-            <span className="text-gradient">void.</span>
-          </h1>
+        <div className="brand-content">
+          {onBack ? (
+            <button type="button" className="brand-logo" onClick={onBack}>
+              Arivo AI
+            </button>
+          ) : (
+            <div className="brand-logo">Arivo AI</div>
+          )}
+          <h1 className="brand-headline">Apply where your visa can be sponsored</h1>
           <p className="brand-sub">
-            Find roles at employers on the Home Office sponsor register, and
-            see how your CV compares with real job postings.
+            Every employer is checked against the Home Office register of licensed sponsors, and your CV is compared with
+            real job postings for the role you want.
           </p>
-
-          <div className="proof-widget glass-panel">
-            <div className="proof-body">
-              <div className="proof-item">
-                <div className="proof-icon emerald">{Ic.check()}</div>
-                <div>
-                  <strong>Sponsor register checks</strong>
-                  <span>Employers are matched against the Home Office list of licensed sponsors</span>
-                </div>
-              </div>
-              <div className="proof-item">
-                <div className="proof-icon violet">{Ic.cap()}</div>
-                <div>
-                  <strong>Skills from your own CV</strong>
-                  <span>Compared with live job postings for the role you want</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <FlapBoard className="auth-board" rows={BOARD_ROWS} columns={BOARD_COLUMNS} rowsPerPage={6} interval={7000} />
+          <p className="brand-note">Licensed sponsors from the Home Office register published {REGISTER_DATE}.</p>
         </div>
       </aside>
 
-      {/* ── RIGHT PANEL: Form Container ──────────────────────── */}
+      {/* Form */}
       <main className="form-panel">
         <div className="auth-theme"><ThemeToggle /></div>
-        <div className="form-container fade-up">
-          <div className="mobile-brand">Arivo AI</div>
+        <div className="form-container">
+          {onBack ? (
+            <button type="button" className="mobile-brand" onClick={onBack}>
+              Arivo AI
+            </button>
+          ) : (
+            <div className="mobile-brand">Arivo AI</div>
+          )}
 
           <div className="form-header">
             <h2>{forgot ? "Reset your password" : isRegister ? "Create your account" : "Welcome back"}</h2>
@@ -446,7 +442,7 @@ export default function Login({ onLogin }) {
                   <div className="fields-stack">
                     <Field
                       icon={Ic.mail}
-                      label="Email Address"
+                      label="Email address"
                       name="email"
                       type="email"
                       value={form.email}
@@ -500,7 +496,7 @@ export default function Login({ onLogin }) {
               {isRegister && (
                 <Field
                   icon={Ic.user}
-                  label="Full Name"
+                  label="Full name"
                   name="name"
                   value={form.name}
                   onChange={handleChange}
@@ -511,7 +507,7 @@ export default function Login({ onLogin }) {
 
               <Field
                 icon={Ic.mail}
-                label="Email Address"
+                label="Email address"
                 name="email"
                 type="email"
                 value={form.email}
@@ -603,12 +599,12 @@ export default function Login({ onLogin }) {
               {loading ? (
                 <span className="btn-loading">
                   <span className="spinner" />{" "}
-                  {isRegister ? "Creating..." : "Authenticating..."}
+                  {isRegister ? "Creating your account..." : "Signing in..."}
                 </span>
               ) : isRegister ? (
-                "Create Account →"
+                "Create account"
               ) : (
-                "Sign In →"
+                "Sign in"
               )}
             </button>
             <p className="agree-note">
@@ -628,89 +624,90 @@ export default function Login({ onLogin }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────
-// PURE CSS MAGIC (MOBILE OPTIMIZED)
-// ─────────────────────────────────────────────────────────────
 const styles = `
 .auth-layout { display: grid; grid-template-columns: 1.05fr 0.95fr; min-height: 100vh; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.fade-up, .animate-pop, .animate-fade { animation: authFade 240ms var(--ease) both; }
+.animate-pop, .animate-fade { animation: authFade 200ms ease both; }
 @keyframes authFade { from { opacity: 0; } to { opacity: 1; } }
 
-/* Brand panel */
-.brand-panel { display: flex; flex-direction: column; justify-content: center; padding: 4rem; background: var(--c-brand); color: #f5f1e8; }
-.brand-content { max-width: 500px; margin: 0 auto; width: 100%; }
-.brand-logo { font-family: var(--font-display); font-size: 2rem; letter-spacing: -0.01em; margin-bottom: 4rem; }
-.brand-headline { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.6rem, 4.4vw, 3.9rem); line-height: 1.04; letter-spacing: -0.02em; margin: 0 0 1.5rem; }
-.text-gradient { font-style: italic; color: #dcc78f; }
-.brand-sub { font-size: 1.05rem; line-height: 1.65; color: rgba(245, 241, 232, 0.72); margin: 0 0 3rem; max-width: 440px; }
-.proof-widget { border-top: 1px solid rgba(245, 241, 232, 0.18); }
-.proof-body { display: flex; flex-direction: column; }
-.proof-item { display: flex; align-items: flex-start; gap: 16px; padding: 18px 0; border-bottom: 1px solid rgba(245, 241, 232, 0.18); }
-.proof-icon { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(220, 199, 143, 0.55); color: #dcc78f; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.proof-icon svg { width: 14px; height: 14px; }
-.proof-item strong { display: block; font-size: 0.95rem; font-weight: 600; margin-bottom: 3px; }
-.proof-item span { display: block; font-size: 0.85rem; line-height: 1.5; color: rgba(245, 241, 232, 0.68); }
+/* Brand panel: the same board as the landing page */
+.brand-panel { display: flex; flex-direction: column; justify-content: center; padding: clamp(2rem, 4vw, 4rem); background: var(--board-case); color: var(--board-ink); }
+.brand-content { width: 100%; max-width: 620px; margin: 0 auto; }
+.brand-logo { display: inline-block; margin: 0 0 3rem; padding: 0; background: none; border: 0; color: inherit; font: 600 1.7rem/1 var(--lp-display); cursor: pointer; }
+div.brand-logo { cursor: default; }
+.brand-headline { margin: 0 0 1.25rem; max-width: 16ch; font-family: var(--lp-display); font-weight: 600; font-size: clamp(2.4rem, 4.2vw, 3.8rem); line-height: 0.98; letter-spacing: -0.01em; }
+.brand-sub { margin: 0 0 2.25rem; max-width: 46ch; color: var(--board-label); font-size: 1.05rem; line-height: 1.6; }
+.auth-board.fb { --cw: clamp(14px, 1.5vw, 22px); padding: 0; background: none; border: 0; border-radius: 0; }
+.brand-note { margin: 1rem 0 0; font-size: 0.85rem; color: var(--board-label); }
 
 /* Form panel */
-.form-panel { display: flex; align-items: center; justify-content: center; padding: 2rem; overflow-y: auto; }
+.form-panel { position: relative; display: flex; align-items: center; justify-content: center; padding: 2rem; overflow-y: auto; }
+.auth-theme { position: absolute; top: 20px; right: 20px; }
 .form-container { width: 100%; max-width: 420px; }
-.mobile-brand { display: none; font-family: var(--font-display); font-size: 1.9rem; margin-bottom: 2rem; text-align: center; }
+.mobile-brand { display: none; margin: 0 0 2rem; padding: 0; background: none; border: 0; color: var(--lp-ink); font: 600 1.7rem/1 var(--lp-display); cursor: pointer; }
 .form-header { margin-bottom: 1.75rem; }
-.form-header h2 { font-family: var(--font-display); font-weight: 400; font-size: 2.3rem; letter-spacing: -0.015em; margin: 0 0 8px; line-height: 1.1; }
-.form-header p { color: var(--c-ink-2); font-size: 0.95rem; margin: 0; }
-.tab-switcher { position: relative; display: flex; border-bottom: 1px solid var(--c-line); margin-bottom: 28px; }
-.tab-slider { position: absolute; bottom: -1px; left: 0; width: 50%; height: 2px; background: var(--c-green); transition: transform 220ms var(--ease); }
+.form-header h2 { margin: 0 0 8px; font-family: var(--lp-display); font-weight: 600; font-size: 2.5rem; line-height: 1.02; letter-spacing: -0.005em; }
+.form-header p { margin: 0; color: var(--lp-ink-2); font-size: 1rem; }
+
+.tab-switcher { position: relative; display: flex; margin-bottom: 28px; border-bottom: 1px solid var(--lp-line); }
+.tab-slider { position: absolute; bottom: -1px; left: 0; width: 50%; height: 3px; background: var(--lp-amber); transition: transform 200ms ease; }
 .tab-slider.left { transform: translateX(0); }
 .tab-slider.right { transform: translateX(100%); }
-.tab-switcher button { flex: 1; background: transparent; border: none; padding: 12px; color: var(--c-ink-3); font: 600 0.92rem var(--font-body); cursor: pointer; transition: color var(--t) var(--ease); }
-.tab-switcher button.active { color: var(--c-ink); }
+.tab-switcher button { flex: 1; padding: 12px; background: transparent; border: none; color: var(--lp-ink-2); font: 600 1.15rem var(--lp-display); cursor: pointer; }
+.tab-switcher button.active { color: var(--lp-ink); }
 
-.error-banner { display: flex; align-items: center; gap: 10px; background: var(--c-danger-soft); border: 1px solid var(--c-danger-line); color: var(--c-danger); padding: 11px 14px; border-radius: var(--radius); font-size: 0.9rem; margin-bottom: 20px; }
-.error-icon svg { width: 17px; height: 17px; }
+.error-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 11px 14px; background: var(--lp-danger-soft); border-left: 3px solid var(--lp-danger); border-radius: 4px; color: var(--lp-ink); font-size: 0.95rem; }
+.error-icon { color: var(--lp-danger); }
+.error-icon svg { display: block; width: 17px; height: 17px; }
 
 .fields-stack { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
 .input-group { display: flex; flex-direction: column; gap: 6px; }
-.input-label { font-size: 0.8rem; font-weight: 600; color: var(--c-ink-2); }
-.input-wrapper { display: flex; align-items: center; gap: 10px; background: var(--c-surface); border: 1px solid var(--c-line-2); border-radius: var(--radius); padding: 0 14px; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
-.input-wrapper:focus-within { border-color: var(--c-green); box-shadow: 0 0 0 3px var(--c-green-soft); }
-.input-icon svg { width: 16px; height: 16px; color: var(--c-ink-3); display: block; }
-.input-wrapper:focus-within .input-icon svg { color: var(--c-green); }
-.input-element { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--c-ink); font: 400 0.97rem var(--font-body); padding: 13px 0; }
-.input-element::placeholder { color: var(--c-placeholder); }
+.input-label { font-size: 0.9rem; font-weight: 600; color: var(--lp-ink); }
+.input-wrapper { display: flex; align-items: center; gap: 10px; padding: 0 14px; background: var(--lp-surface); border: 1px solid var(--lp-line); border-radius: 4px; transition: border-color 150ms ease, box-shadow 150ms ease; }
+.input-wrapper:focus-within { border-color: var(--lp-amber); box-shadow: 0 0 0 3px rgba(240, 169, 46, 0.25); }
+.input-icon svg { display: block; width: 16px; height: 16px; color: var(--lp-ink-2); }
+.input-element { flex: 1; min-width: 0; padding: 13px 0; background: transparent; border: none; outline: none; color: var(--lp-ink); font: 400 1rem var(--lp-body); }
+.input-element::placeholder { color: var(--lp-ink-2); opacity: 0.7; }
 .input-trailing { display: flex; align-items: center; gap: 8px; }
-.valid-check svg { width: 16px; height: 16px; color: var(--c-ok); }
-.btn-icon { background: none; border: none; color: var(--c-ink-3); cursor: pointer; display: flex; align-items: center; padding: 4px; transition: color var(--t) var(--ease); }
-.btn-icon:hover { color: var(--c-ink); }
+.valid-check svg { display: block; width: 16px; height: 16px; color: var(--lp-ok); }
+.btn-icon { display: flex; align-items: center; padding: 4px; background: none; border: none; color: var(--lp-ink-2); cursor: pointer; }
+.btn-icon:hover { color: var(--lp-ink); }
 .btn-icon svg { width: 16px; height: 16px; }
-.caps-warning { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--c-warn); margin-top: 4px; }
+.caps-warning { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.85rem; color: var(--lp-amber-ink); }
 .caps-warning svg { width: 14px; height: 14px; }
 .strength-meter { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.strength-bars { display: flex; gap: 6px; flex: 1; }
-.s-bar { flex: 1; height: 3px; border-radius: 99px; background: var(--c-line); transition: background var(--t) var(--ease); }
-.active-s1 { background: var(--c-danger); }
-.active-s2 { background: var(--c-warn); }
-.active-s3 { background: var(--c-ok); }
-.s-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; min-width: 48px; text-align: right; }
-.s-label.s0, .s-label.s1 { color: var(--c-danger); } .s-label.s2 { color: var(--c-warn); } .s-label.s3 { color: var(--c-ok); }
-.remember-row { display: flex; align-items: center; gap: 10px; font-size: 0.87rem; color: var(--c-ink-2); cursor: pointer; margin-top: 2px; }
-.remember-row input { width: 16px; height: 16px; accent-color: var(--c-green); cursor: pointer; }
-.privacy-note { display: flex; align-items: flex-start; gap: 8px; font-size: 0.78rem; line-height: 1.5; color: var(--c-ink-3); margin: 0; }
-.privacy-note svg { width: 13px; height: 13px; flex-shrink: 0; margin-top: 2px; }
-.btn-submit { width: 100%; padding: 14px; border: none; border-radius: var(--radius); background: var(--c-green); color: var(--c-on-green); font: 600 0.98rem var(--font-body); cursor: pointer; transition: background var(--t) var(--ease); }
-.btn-submit:hover:not(:disabled) { background: var(--c-green-2); }
-.btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-loading { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.spinner { width: 16px; height: 16px; border: 2px solid rgba(var(--c-ink-rgb), 0.25); border-top-color: var(--c-on-green); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.strength-bars { display: flex; flex: 1; gap: 6px; }
+.s-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--lp-line); transition: background 150ms ease; }
+.active-s1 { background: var(--lp-danger); }
+.active-s2 { background: var(--lp-amber); }
+.active-s3 { background: var(--lp-ok); }
+.s-label { min-width: 52px; text-align: right; font-size: 0.85rem; font-weight: 600; }
+.s-label.s0, .s-label.s1 { color: var(--lp-danger); }
+.s-label.s2 { color: var(--lp-amber-ink); }
+.s-label.s3 { color: var(--lp-ok); }
 
-@media (max-width: 960px) { .auth-layout { grid-template-columns: 1fr; } .brand-panel { display: none; } .mobile-brand { display: block; } .form-panel { align-items: flex-start; padding: 2rem 1.25rem; } }
-.form-panel { position: relative; }
-.auth-theme { position: absolute; top: 20px; right: 20px; }
-.remember-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.forgot-link { background: none; border: none; padding: 0; color: var(--c-green); font: 600 0.87rem var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.forgot-back { display: block; margin: 16px auto 0; color: var(--c-ink-2); font-weight: 500; }
-.agree-note { font-size: 0.78rem; line-height: 1.5; color: var(--c-ink-3); margin: 12px 0 0; text-align: center; }
-.agree-note a { color: var(--c-ink-2); text-decoration: underline; text-underline-offset: 2px; }
-.slow-note { font-size: 0.82rem; line-height: 1.55; color: var(--c-ink-2); margin: 12px 0 0; text-align: center; }
-.forgot-sent p { color: var(--c-ink-2); font-size: 0.95rem; line-height: 1.6; margin: 0 0 22px; }
+.remember-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.remember-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; font-size: 0.92rem; color: var(--lp-ink-2); cursor: pointer; }
+.remember-row input { width: 16px; height: 16px; accent-color: var(--lp-amber); cursor: pointer; }
+.forgot-link { padding: 0; background: none; border: none; color: var(--lp-ink); font: 600 0.92rem var(--lp-body); text-decoration: underline; text-decoration-color: var(--lp-amber); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+.forgot-back { display: block; margin: 16px auto 0; color: var(--lp-ink-2); font-weight: 500; text-decoration-color: var(--lp-line); }
+.privacy-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--lp-ink-2); }
+.privacy-note svg { flex-shrink: 0; width: 13px; height: 13px; margin-top: 3px; }
+
+.btn-submit { width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--lp-amber); border-radius: 4px; background: var(--lp-amber); color: var(--lp-on-amber); font: 600 1rem var(--lp-body); cursor: pointer; transition: background-color 150ms ease; }
+.btn-submit:hover:not(:disabled) { background: #e29a1d; border-color: #e29a1d; }
+.btn-submit:disabled { opacity: 0.65; cursor: not-allowed; }
+.btn-loading { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(27, 20, 4, 0.25); border-top-color: var(--lp-on-amber); border-radius: 50%; animation: spin 0.8s linear infinite; }
+.agree-note { margin: 12px 0 0; text-align: center; font-size: 0.85rem; line-height: 1.5; color: var(--lp-ink-2); }
+.agree-note a { color: var(--lp-ink); text-decoration: underline; text-underline-offset: 2px; }
+.slow-note { margin: 12px 0 0; text-align: center; font-size: 0.9rem; line-height: 1.55; color: var(--lp-ink-2); }
+.forgot-sent p { margin: 0 0 22px; color: var(--lp-ink-2); font-size: 1rem; line-height: 1.6; }
+
+@media (max-width: 960px) {
+  .auth-layout { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+  .mobile-brand { display: block; }
+  .form-panel { align-items: flex-start; padding: 2rem 1.25rem; }
+}
 `;
