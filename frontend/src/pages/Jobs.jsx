@@ -967,7 +967,6 @@ export default function Jobs({ onNavigate }) {
 // ENTERPRISE CSS (Mobile Optimized)
 // ─────────────────────────────────────────────────────────────
 const styles = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {--bg:var(--c-bg);--surface:var(--c-surface);--surface-2:rgba(var(--c-ink-rgb),0.03);--border:var(--c-line);--border-hi:rgba(var(--c-green-rgb),0.4);--pur:var(--c-green);--pur2:var(--c-green);--teal:var(--c-ok);--gold:var(--c-brass);--red:var(--c-danger);--tx:var(--c-ink);--tx2:var(--c-ink-2);--tx3:var(--c-ink-3);}
 

@@ -2,7 +2,7 @@
 # ─────────────────────────────────────────────────────────────
 # Arivo AI Service — Docker-specific requirements
 # This is NOT the full pip freeze. It is the minimal set that
-# main.py and job_sync.py actually need. Keeping it lean means
+# main.py actually needs. Keeping it lean means
 # your Docker image stays under 1GB instead of 4-5GB.
 # ─────────────────────────────────────────────────────────────
  

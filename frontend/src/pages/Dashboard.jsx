@@ -7,7 +7,7 @@ import { defaultKind, matchesKind, searchBody } from "../constants/profileOption
 import SalaryCheck from "../components/SalaryCheck";
 import ScoutPanel from "../components/ScoutPanel";
 
-const AI_URL = import.meta.env.VITE_AI_URL || "http://localhost:8000";
+const AI_URL = import.meta.env.VITE_AI_URL;
 
 const greeting = () => {
   const h = new Date().getHours();
