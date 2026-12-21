@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SETTLEMENT } from "../constants/settlement";
 
 // "Your runway": the home page's answer to "am I on track before my visa runs out?"
 // Uses only the student's own data: visa end date from the profile, and tracker dates.
@@ -30,6 +31,8 @@ const CSS = `
 .rw-chip.is-on { background: var(--c-green); border-color: var(--c-green); color: var(--c-on-green); }
 .rw-link { display: inline-block; margin-top: 12px; padding: 0; background: none; border: 0; color: var(--c-green); font: 600 0.88rem var(--font-body); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .rw-pipeline { display: block; }
+.rw-settle { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--c-line-2); font-size: 0.85rem; line-height: 1.5; color: var(--c-ink-2); }
+.rw-settle a { color: var(--c-green); font-weight: 600; }
 .rw-hint { margin: 10px 0 0; font-size: 0.82rem; color: var(--c-ink-3); }
 .rw-list { margin: 0; padding: 0; list-style: none; }
 .rw-item { padding: 12px 0; border-bottom: 1px solid var(--c-line); }
@@ -150,6 +153,15 @@ export default function RunwayPanel({ visaEndDate, visaType, apps, setStatus, on
               Your {visaType || "visa"} ends on {longDate(validEnd)}.
             </p>
           </>
+        )}
+        {visaType !== "UK citizen / settled" && (
+          <p className="rw-settle">
+            From {SETTLEMENT.startsOn}, settlement as a Skilled Worker normally takes 10 years, or 5 if your sponsor pays at
+            least £{SETTLEMENT.fiveYearSalary.toLocaleString("en-GB")} a year. Job cards show which path each salary points to.{" "}
+            <a href={SETTLEMENT.sourceUrl} target="_blank" rel="noreferrer">
+              Source
+            </a>
+          </p>
         )}
       </section>
 

@@ -4,6 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { trackJob, untrackJob } from "../hooks/useApplications";
 import { LOOKING_FOR, defaultKind, matchesKind, searchBody } from "../constants/profileOptions";
 import SalaryCheck from "../components/SalaryCheck";
+import SettlementTag from "../components/SettlementTag";
+import { daysSincePosted, postedLabel, isStale } from "../lib/jobFreshness";
 
 // ─────────────────────────────────────────────────────────────
 // JOBS PAGE · Arivo AI (V2 Premium Architecture)
@@ -40,20 +42,6 @@ const descQuality = (j) => {
   if (u.includes("reed.co.uk")) return 2;
   if (u.includes("/jobs/details/")) return 1;
   return 0;
-};
-
-const postedAgo = (iso) => {
-  if (!iso) return "";
-  const then = new Date(iso);
-  if (isNaN(then)) return "";
-  const days = Math.floor((Date.now() - then.getTime()) / 86400000);
-  if (days <= 0) return "Posted today";
-  if (days === 1) return "Posted yesterday";
-  if (days < 7) return `Posted ${days} days ago`;
-  if (days < 14) return "Posted 1 week ago";
-  if (days < 30) return `Posted ${Math.floor(days / 7)} weeks ago`;
-  if (days < 60) return "Posted 1 month ago";
-  return `Posted ${Math.floor(days / 30)} months ago`;
 };
 
 const jobType = (time, type) => {
@@ -225,14 +213,16 @@ const Ic = {
 };
 
 // ── Compact list card ─────────────────────────────────────────
-function ListCard({ job, active, saved, onSelect, onToggleSave }) {
-  const posted = postedAgo(job.created);
+function ListCard({ job, active, saved, onSelect, onToggleSave, visaType }) {
+  const days = daysSincePosted(job);
+  const posted = postedLabel(days);
+  const stale = isStale(days);
   const type = jobType(job.contract_time, job.contract_type);
   const salary = cleanSalary(job.salary);
 
   return (
     <div
-      className={`aj-lc ${active ? "is-active" : ""}`}
+      className={`aj-lc ${active ? "is-active" : ""} ${stale ? "is-stale" : ""}`}
       onClick={() => onSelect(job)}
     >
       <div className="aj-lc-top">
@@ -263,6 +253,7 @@ function ListCard({ job, active, saved, onSelect, onToggleSave }) {
         )}
         {job.direct && <span className="aj-badge aj-badge--type">Direct from employer</span>}
         <SalaryCheck check={job.salary_check} />
+        <SettlementTag job={job} visaType={visaType} />
         {job.seniority === "entry" && <span className="aj-badge aj-badge--mode">Early career</span>}
         {salary && salary !== "Salary not specified" && (
           <span className="aj-badge aj-badge--salary">{salary}</span>
@@ -281,6 +272,7 @@ function ListCard({ job, active, saved, onSelect, onToggleSave }) {
         {posted && (
           <div className="aj-lc-posted">
             {Ic.clock()} {posted}
+            {stale && <span className="aj-stale"> May have closed</span>}
           </div>
         )}
       </div>
@@ -289,7 +281,7 @@ function ListCard({ job, active, saved, onSelect, onToggleSave }) {
 }
 
 // ── Detail panel (the in-app description view) ────────────────
-function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDesc }) {
+function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDesc, visaType }) {
   const [companyRoles, setCompanyRoles] = useState(null);
   const [companyRolesLoading, setCompanyRolesLoading] = useState(false);
 
@@ -486,6 +478,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
       </div>
 
       <SalaryCheck check={job.salary_check} variant="card" job={job} />
+      <SettlementTag job={job} visaType={visaType} variant="card" />
 
       {job.savedAt && (
         <div className="aj-recheck">
@@ -927,6 +920,7 @@ export default function Jobs({ onNavigate }) {
                     saved={isSaved(job)}
                     onSelect={(j) => setSelectedKey(jobKey(j))}
                     onToggleSave={toggleSave}
+                    visaType={visaType}
                   />
                 ))}
                 <div className="aj-feed-end">End of results for "{query}"</div>
@@ -939,6 +933,7 @@ export default function Jobs({ onNavigate }) {
             className={`aj-detail-col ${selectedKey || (displayed.length > 0 && active) ? "is-open" : ""}`}
           >
             <Detail
+              visaType={visaType}
               job={active}
               saved={active ? isSaved(active) : false}
               onToggleSave={toggleSave}
@@ -1035,6 +1030,8 @@ const styles = `
 .aj-badge--type {background:rgba(var(--c-ink-rgb),0.05);color:var(--tx2);border:1px solid var(--border);}
 .aj-badge--mode {background:rgba(var(--c-brass-rgb),0.1);color:var(--gold);border:1px solid rgba(var(--c-brass-rgb),0.2);}
 .aj-lc-posted-row {font-size:11.5px;color:var(--tx3);display:flex;align-items:center;gap:6px;}
+.aj-lc.is-stale {opacity:0.7;}
+.aj-stale {font-weight:600;color:var(--c-warn);}
 
 
 /* Detail Column */

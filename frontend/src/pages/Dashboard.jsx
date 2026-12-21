@@ -7,6 +7,8 @@ import { defaultKind, matchesKind, searchBody } from "../constants/profileOption
 import SalaryCheck from "../components/SalaryCheck";
 import ScoutPanel from "../components/ScoutPanel";
 import RunwayPanel from "../components/RunwayPanel";
+import SettlementTag from "../components/SettlementTag";
+import { daysSincePosted, postedLabel, isStale } from "../lib/jobFreshness";
 
 const AI_URL = import.meta.env.VITE_AI_URL;
 
@@ -190,8 +192,10 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
           )}
 
           <div className="dash-jobs">
-            {sponsored.map((job, i) => (
-              <button key={`${job.url || job.title}-${i}`} className="dash-job iv-card" onClick={() => onNavigate("jobDetail", job)}>
+            {sponsored.map((job, i) => {
+              const days = daysSincePosted(job);
+              return (
+              <button key={`${job.url || job.title}-${i}`} className={`dash-job iv-card${isStale(days) ? " is-stale" : ""}`} onClick={() => onNavigate("jobDetail", job)}>
                 <span className="dash-job-title">{job.title || "Untitled role"}</span>
                 <span className="dash-job-co">{job.company || "Company"}</span>
                 <span className="dash-job-meta">
@@ -205,8 +209,14 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
                   <span className="dash-badge">Sponsorship not confirmed</span>
                 )}
                 <SalaryCheck check={job.salary_check} />
+                <SettlementTag job={job} visaType={visaType} />
+                <span className="dash-job-when">
+                  {[postedLabel(days), job.direct ? "Direct from employer" : ""].filter(Boolean).join(". ")}
+                  {isStale(days) && <strong> May have closed.</strong>}
+                </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -253,5 +263,8 @@ const CSS = `
 .dash-job-meta { font-size: 0.82rem; color: var(--c-ink-3); min-height: 1.2em; }
 .dash-badge { margin-top: 8px; font-size: 0.72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--c-line); color: var(--c-ink-2); }
 .dash-badge--ok { background: var(--c-ok-soft); color: var(--c-ok); }
+.dash-job-when { margin-top: auto; padding-top: 8px; font-size: 0.8rem; color: var(--c-ink-3); }
+.dash-job-when strong { color: var(--c-warn); }
+.dash-job.is-stale { opacity: 0.7; }
 
 `;
