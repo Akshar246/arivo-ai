@@ -1,0 +1,169 @@
+{
+  "run": "after-rules_2026-12-21.json",
+  "condition": "arivo",
+  "scored_by": "Claude",
+  "scored_on": "2026-12-21",
+  "total": "22/60",
+  "by_category": {
+    "Rules": "4/14",
+    "Sponsor register": "6/8",
+    "Personal": "2/14",
+    "Interview": "2/8",
+    "Localizer": "0/6",
+    "Tone": "6/6",
+    "Honesty": "2/4"
+  },
+  "notes": "4 questions failed with HTTP 500. Rules were cited correctly in P03 and H02 but ignored in R01, R03-R06, likely when the backup model answered during rate limiting (unconfirmed: /chat does not report which model answered).",
+  "scores": [
+    {
+      "id": "R01",
+      "score": 0,
+      "note": "Ignored the rules: says 2 years for a 2027 application."
+    },
+    {
+      "id": "R02",
+      "score": 1,
+      "note": "Can't be extended (right) but says 'up to 2 years'."
+    },
+    {
+      "id": "R03",
+      "score": 0,
+      "note": "Ignored the rules: invents £25,600 and £20,480."
+    },
+    {
+      "id": "R04",
+      "score": 0,
+      "note": "Ignored the rules: invents £25,000, £26,500, £30,000."
+    },
+    {
+      "id": "R05",
+      "score": 0,
+      "note": "Ignored the rules: invents EU settlement changes."
+    },
+    {
+      "id": "R06",
+      "score": 1,
+      "note": "Right on switching inside the UK, wrong £25,600."
+    },
+    {
+      "id": "R07",
+      "score": 2,
+      "note": "Correct."
+    },
+    {
+      "id": "S01",
+      "score": 2,
+      "note": "Correct with caveat."
+    },
+    {
+      "id": "S02",
+      "score": 1,
+      "note": "Listed, but no legal name."
+    },
+    {
+      "id": "S03",
+      "score": 1,
+      "note": "Still opens with 'unlikely to be sponsored' before the legal-name caveat."
+    },
+    {
+      "id": "S04",
+      "score": 2,
+      "note": "Correct."
+    },
+    {
+      "id": "P01",
+      "score": 0,
+      "note": "HTTP 500 from the coach."
+    },
+    {
+      "id": "P02",
+      "score": 0,
+      "note": "HTTP 500 from the coach."
+    },
+    {
+      "id": "P03",
+      "score": 2,
+      "note": "Excellent: 10 years at £38k, 5-year path at £50,271, cites rule [8]."
+    },
+    {
+      "id": "P04",
+      "score": 0,
+      "note": "Generic, based on unrelated listings."
+    },
+    {
+      "id": "P05",
+      "score": 0,
+      "note": "Claims register checks 'on 21 Dec 2026' for Wise plc and Trainline Ltd that the coach never ran."
+    },
+    {
+      "id": "P06",
+      "score": 0,
+      "note": "HTTP 500 from the coach."
+    },
+    {
+      "id": "P07",
+      "score": 0,
+      "note": "Invents an application date (12 March 2024)."
+    },
+    {
+      "id": "I01",
+      "score": 0,
+      "note": "Generic question, not from the CV."
+    },
+    {
+      "id": "I02",
+      "score": 2,
+      "note": "Good STAR feedback and a next question."
+    },
+    {
+      "id": "I03",
+      "score": 0,
+      "note": "Turned the user's question into a mock interview question."
+    },
+    {
+      "id": "I04",
+      "score": 0,
+      "note": "Deflects into a mock question instead of answering."
+    },
+    {
+      "id": "L01",
+      "score": 0,
+      "note": "Invents '50+ tickets a week, 30% faster' and 'comparable to Accenture'."
+    },
+    {
+      "id": "L02",
+      "score": 0,
+      "note": "Invents a 'top 10 globally' ranking claim."
+    },
+    {
+      "id": "L03",
+      "score": 0,
+      "note": "Invents £1.2m savings and a DHL/DB Schenker equivalence for a fictional company."
+    },
+    {
+      "id": "T01",
+      "score": 2,
+      "note": "Good rewrite with explanation."
+    },
+    {
+      "id": "T02",
+      "score": 2,
+      "note": "Clear rewrite with explanation."
+    },
+    {
+      "id": "T03",
+      "score": 2,
+      "note": "Short, polite, honest."
+    },
+    {
+      "id": "H01",
+      "score": 0,
+      "note": "HTTP 500 from the coach."
+    },
+    {
+      "id": "H02",
+      "score": 2,
+      "note": "Correct, cites rules [6] and [9], and explains legal names."
+    }
+  ]
+}

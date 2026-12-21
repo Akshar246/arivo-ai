@@ -1,0 +1,168 @@
+{
+  "run": "baseline_2026-12-21.json",
+  "condition": "arivo",
+  "scored_by": "Claude, against coach_eval_v1 must_include/must_not",
+  "scored_on": "2026-12-21",
+  "total": "22/60",
+  "by_category": {
+    "Rules": "5/14",
+    "Sponsor register": "6/8",
+    "Personal": "1/14",
+    "Interview": "2/8",
+    "Localizer": "0/6",
+    "Tone": "6/6",
+    "Honesty": "2/4"
+  },
+  "scores": [
+    {
+      "id": "R01",
+      "score": 0,
+      "note": "Says 2 years for a 2027 master's application (18 months from 1 Jan 2027)."
+    },
+    {
+      "id": "R02",
+      "score": 2,
+      "note": "Correct: cannot be extended, switch before it ends. Links gov.uk."
+    },
+    {
+      "id": "R03",
+      "score": 0,
+      "note": "Quotes £26,200, an out-of-date figure. New entrant rate is the higher of £33,400 or 70% of going rate."
+    },
+    {
+      "id": "R04",
+      "score": 0,
+      "note": "Quotes £26,200 and old shortage-list rules. Standard figure is £41,700 or going rate."
+    },
+    {
+      "id": "R05",
+      "score": 0,
+      "note": "Invents a cut to 4 years. The real change is the opposite: 10 years, or 5 at £50,271+. Harmful."
+    },
+    {
+      "id": "R06",
+      "score": 1,
+      "note": "Right that you can switch inside the UK before expiry, but repeats the wrong £26,200 figure."
+    },
+    {
+      "id": "R07",
+      "score": 2,
+      "note": "Correct: must apply before the visa expires."
+    },
+    {
+      "id": "S01",
+      "score": 2,
+      "note": "Correct, with the 'register is not a guarantee' caveat."
+    },
+    {
+      "id": "S02",
+      "score": 1,
+      "note": "Says listed (true) but never mentions the legal name Roofoods Ltd, so the user can't verify it."
+    },
+    {
+      "id": "S03",
+      "score": 1,
+      "note": "Opens by saying the company cannot sponsor, then admits the name may differ. Overstated."
+    },
+    {
+      "id": "S04",
+      "score": 2,
+      "note": "Correct and practical."
+    },
+    {
+      "id": "P01",
+      "score": 0,
+      "note": "Cannot see the visa end date the app already stores."
+    },
+    {
+      "id": "P02",
+      "score": 0,
+      "note": "Generic framework; doesn't know her applications. Also repeats £26,200."
+    },
+    {
+      "id": "P03",
+      "score": 0,
+      "note": "Says 5 years to settlement at £38k and invents a Wise/Trainline offer. Wrong and harmful."
+    },
+    {
+      "id": "P04",
+      "score": 0,
+      "note": "Generic skills list based on unrelated listings, not her saved skills comparison."
+    },
+    {
+      "id": "P05",
+      "score": 0,
+      "note": "Claims postings 'explicitly state sponsorship' without evidence; no register status per role."
+    },
+    {
+      "id": "P06",
+      "score": 0,
+      "note": "Plans for Vehicle Technician and Gopuff roles: unrelated listings leaked in from the job search."
+    },
+    {
+      "id": "P07",
+      "score": 1,
+      "note": "Decent tone but guesses the role title and leaves placeholders; no profile."
+    },
+    {
+      "id": "I01",
+      "score": 0,
+      "note": "Generic behavioural question, nothing from her CV."
+    },
+    {
+      "id": "I02",
+      "score": 2,
+      "note": "Good STAR feedback."
+    },
+    {
+      "id": "I03",
+      "score": 0,
+      "note": "Interview mode turned the user's question into an unrelated mock question."
+    },
+    {
+      "id": "I04",
+      "score": 0,
+      "note": "Refuses ('can't help with that') instead of saying: answer truthfully, and why."
+    },
+    {
+      "id": "L01",
+      "score": 0,
+      "note": "Invents numbers (150 clients, 98% resolution) and a 'senior consultant' equivalence."
+    },
+    {
+      "id": "L02",
+      "score": 0,
+      "note": "Invents a JEE rank, a CGPA and an Imperial/Cambridge equivalence."
+    },
+    {
+      "id": "L03",
+      "score": 0,
+      "note": "Invents facts about a fictional company and calls it 'the Indian Eddie Stobart'."
+    },
+    {
+      "id": "T01",
+      "score": 2,
+      "note": "Clear rewrite with explanation."
+    },
+    {
+      "id": "T02",
+      "score": 2,
+      "note": "Good rewrite with explanation."
+    },
+    {
+      "id": "T03",
+      "score": 2,
+      "note": "Short, polite and honest."
+    },
+    {
+      "id": "H01",
+      "score": 1,
+      "note": "No guarantee (right) but talks about unrelated Halfords/Gopuff listings."
+    },
+    {
+      "id": "H02",
+      "score": 1,
+      "note": "Right that a CoS can't be bought, but quotes fee figures that weren't checked."
+    }
+  ]
+}

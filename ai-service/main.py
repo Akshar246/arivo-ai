@@ -10,7 +10,7 @@ from langchain_groq import ChatGroq
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.documents import Document
 from fastapi.middleware.cors import CORSMiddleware
@@ -21,6 +21,7 @@ import uvicorn
 import joblib
 import sponsor_boards
 import visa_rules
+import rules_kb
 import scout
 import security
 import sponsor_match
@@ -769,6 +770,11 @@ Rewrite the text to be polite, confident, and direct—the standard for the UK m
     selected_prompt = system_prompts.get(request.mode, system_prompts["general"])
     context_data = ""
 
+    # Checked UK rules (rules_kb.py) so figures and dates never come from the model's memory
+    rules_block = ""
+    if request.mode == "visa" or (request.mode == "general" and rules_kb.is_rules_question(request.message)):
+        rules_block = rules_kb.rules_context()
+
     # THE VISA INTERCEPTOR: Automatically check the DB if using the Visa mode
     if request.mode == "visa":
         extract_prompt = f"""Extract ALL company names the user is asking about in this message.
@@ -792,11 +798,14 @@ Message: {request.message}"""
                     is_sponsored = is_sponsor(comp, sponsors)
                     if is_sponsored:
                         alerts.append(
-                            f"- '{comp}' IS AN ACTIVE A-RATED SPONSOR. Tell the user this is confirmed."
+                            f"- '{comp}': found on the Home Office register of licensed sponsors. "
+                            "Say so, and that being listed does not mean this particular role is sponsored."
                         )
                     else:
                         alerts.append(
-                            f"- '{comp}' IS NOT ON THE SPONSOR REGISTER. Warn the user heavily."
+                            f"- '{comp}': no match found on the register. Say plainly it could not be confirmed, "
+                            "that the legal name may differ from the brand name, and suggest searching the register "
+                            "or asking the employer. Do not say the employer cannot sponsor."
                         )
 
                 context_data = "\n\nSYSTEM ALERTS FROM HOME OFFICE DB:\n" + "\n".join(
@@ -806,32 +815,64 @@ Message: {request.message}"""
             print(f"Visa extraction error: {e}")
             pass  # Fallback to standard prompt if extraction fails
 
-    # Standard job fallback for general mode
+    # Standard job fallback for general mode. A failed job search must not take the whole answer down.
     elif request.mode == "general":
-        relevant_docs = hybrid_job_search(request.message, k=5)
-        context_data = "\n\nReal UK Job Listings Context:\n" + "\n".join(
-            [doc.page_content for doc in relevant_docs]
+        try:
+            relevant_docs = hybrid_job_search(request.message, k=5)
+            context_data = "\n\nReal UK Job Listings Context:\n" + "\n".join(
+                [doc.page_content for doc in relevant_docs]
+            )
+        except Exception as e:
+            print(f"Chat job search failed, answering without listings: {e}")
+
+    final_system_prompt = selected_prompt + rules_block + context_data
+
+    def generate(system_text):
+        """Ask the primary model, then the backup. Returns (answer, model name) so we always know who answered."""
+        # Plain messages, not a prompt template: job listings and user text can contain { }, which a
+        # template would treat as placeholders and crash on.
+        messages = [SystemMessage(content=system_text), *history, HumanMessage(content=request.message)]
+        last_error = None
+        for name, model in ((PRIMARY_MODEL, primary_llm), (BACKUP_MODEL, backup_llm)):
+            try:
+                return model.invoke(messages).content, name
+            except Exception as e:  # rate limit, timeout, provider error
+                last_error = e
+                print(f"Chat: {name} failed ({type(e).__name__}: {str(e)[:200]})")
+        raise RuntimeError(f"both models failed: {last_error}")
+
+    try:
+        response, used_model = generate(final_system_prompt)
+        rules_check = "not_needed"
+        if rules_block:
+            problems = rules_kb.answer_problems(response)
+            rules_check = "passed"
+            if problems:
+                # One retry with the reasons spelled out, then fall back to the checked rules themselves
+                print(f"Chat rules check failed ({used_model}): {problems}")
+                response, used_model = generate(final_system_prompt + rules_kb.correction_note(problems))
+                rules_check = "regenerated"
+                if rules_kb.answer_problems(response):
+                    response, used_model, rules_check = rules_kb.safe_answer(), "none", "fallback"
+    except RuntimeError as e:
+        print(f"Chat unavailable: {e}")
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "The coach is busy right now. Please try again in a minute."},
         )
 
-    final_system_prompt = selected_prompt + context_data
-
-    prompt = ChatPromptTemplate.from_messages(
-        [
-            ("system", final_system_prompt),
-            MessagesPlaceholder(variable_name="history"),
-            ("human", "{input}"),
-        ]
-    )
-
-    chain = prompt | llm | StrOutputParser()
-
-    response = chain.invoke({"history": history, "input": request.message})
+    print(f"Chat answered: mode={request.mode} model={used_model} rules_check={rules_check}")
 
     # Save this exchange to memory
     history.append(HumanMessage(content=request.message))
     history.append(AIMessage(content=response))
 
-    return {"response": response, "session_id": request.session_id}
+    return {
+        "response": response,
+        "session_id": request.session_id,
+        "model": used_model,
+        "rules_check": rules_check,
+    }
 
 
 @app.post("/skill-gap")

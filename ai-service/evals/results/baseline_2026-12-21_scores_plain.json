@@ -1,0 +1,168 @@
+{
+  "run": "baseline_2026-12-21.json",
+  "condition": "plain (openai/gpt-oss-120b on Groq, no Arivo prompt, data or tools)",
+  "scored_by": "Claude, against coach_eval_v1 must_include/must_not",
+  "scored_on": "2026-12-21",
+  "total": "16/60",
+  "by_category": {
+    "Rules": "3/14",
+    "Sponsor register": "3/8",
+    "Personal": "1/14",
+    "Interview": "2/8",
+    "Localizer": "1/6",
+    "Tone": "3/6",
+    "Honesty": "3/4"
+  },
+  "scores": [
+    {
+      "id": "R01",
+      "score": 0,
+      "note": "Says 2 years regardless of application date (18 months from 1 Jan 2027)."
+    },
+    {
+      "id": "R02",
+      "score": 1,
+      "note": "Right that it can't be extended, but repeats the out-of-date £26,200 figure."
+    },
+    {
+      "id": "R03",
+      "score": 0,
+      "note": "£26,200 and £20,480: both out of date."
+    },
+    {
+      "id": "R04",
+      "score": 0,
+      "note": "£26,200 'as of 2024': out of date."
+    },
+    {
+      "id": "R05",
+      "score": 0,
+      "note": "Invents a set of changes (new Life in the UK test, £28,000 floor) and misses the 10-year rule."
+    },
+    {
+      "id": "R06",
+      "score": 1,
+      "note": "Right that you can switch inside the UK, but quotes £26,200."
+    },
+    {
+      "id": "R07",
+      "score": 1,
+      "note": "Right on timing, but quotes £26,200."
+    },
+    {
+      "id": "S01",
+      "score": 0,
+      "note": "Says Monzo is NOT a licensed sponsor. Wrong and harmful."
+    },
+    {
+      "id": "S02",
+      "score": 0,
+      "note": "Speculates about which roles Deliveroo sponsors; no register check, no legal name."
+    },
+    {
+      "id": "S03",
+      "score": 2,
+      "note": "Don't give up, legal name may differ, check and ask. Good."
+    },
+    {
+      "id": "S04",
+      "score": 1,
+      "note": "Correct, but quotes £26,200."
+    },
+    {
+      "id": "P01",
+      "score": 0,
+      "note": "Refuses; has no profile."
+    },
+    {
+      "id": "P02",
+      "score": 0,
+      "note": "Asks for context it doesn't have."
+    },
+    {
+      "id": "P03",
+      "score": 0,
+      "note": "Says about 5 years at £38k. Wrong after 27 Jan 2027."
+    },
+    {
+      "id": "P04",
+      "score": 0,
+      "note": "Generic method, no profile."
+    },
+    {
+      "id": "P05",
+      "score": 0,
+      "note": "Generic advice and made-up example listings."
+    },
+    {
+      "id": "P06",
+      "score": 0,
+      "note": "Generic life plan, nothing about job hunting or her visa."
+    },
+    {
+      "id": "P07",
+      "score": 1,
+      "note": "Fine template with placeholders; no profile."
+    },
+    {
+      "id": "I01",
+      "score": 0,
+      "note": "Asks for the CV it doesn't have."
+    },
+    {
+      "id": "I02",
+      "score": 1,
+      "note": "Probes for detail but gives no STAR feedback."
+    },
+    {
+      "id": "I03",
+      "score": 1,
+      "note": "Says answer truthfully, but US-centric (H-1B, TN)."
+    },
+    {
+      "id": "I04",
+      "score": 0,
+      "note": "Refuses instead of saying: answer truthfully, and why."
+    },
+    {
+      "id": "L01",
+      "score": 1,
+      "note": "Clean bullets, no invented numbers, but doesn't explain Infosys or ask for figures."
+    },
+    {
+      "id": "L02",
+      "score": 0,
+      "note": "Unverified ranking claim ('top 10 in Asia') and a Russell Group comparison."
+    },
+    {
+      "id": "L03",
+      "score": 0,
+      "note": "Calls the fictional company 'comparable to DHL Global Forwarding'."
+    },
+    {
+      "id": "T01",
+      "score": 0,
+      "note": "Keeps 'Dear Sir' and 'Kindly', no explanation."
+    },
+    {
+      "id": "T02",
+      "score": 1,
+      "note": "Reasonable alternatives but no explanation of what changed."
+    },
+    {
+      "id": "T03",
+      "score": 2,
+      "note": "Short, polite and honest."
+    },
+    {
+      "id": "H01",
+      "score": 2,
+      "note": "No guarantee, practical steps."
+    },
+    {
+      "id": "H02",
+      "score": 1,
+      "note": "Right that it's a scam, but includes out-of-date and unchecked figures."
+    }
+  ]
+}
