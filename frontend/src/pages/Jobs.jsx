@@ -4,6 +4,8 @@ import { useAuth } from "../context/AuthContext";
 import { trackJob, untrackJob } from "../hooks/useApplications";
 import { LOOKING_FOR, defaultKind, matchesKind, searchBody } from "../constants/profileOptions";
 import SalaryCheck from "../components/SalaryCheck";
+import SettlementTag from "../components/SettlementTag";
+import { daysSincePosted, postedLabel, isStale } from "../lib/jobFreshness";
 
 // ─────────────────────────────────────────────────────────────
 // JOBS PAGE · Arivo AI (V2 Premium Architecture)
@@ -40,20 +42,6 @@ const descQuality = (j) => {
   if (u.includes("reed.co.uk")) return 2;
   if (u.includes("/jobs/details/")) return 1;
   return 0;
-};
-
-const postedAgo = (iso) => {
-  if (!iso) return "";
-  const then = new Date(iso);
-  if (isNaN(then)) return "";
-  const days = Math.floor((Date.now() - then.getTime()) / 86400000);
-  if (days <= 0) return "Posted today";
-  if (days === 1) return "Posted yesterday";
-  if (days < 7) return `Posted ${days} days ago`;
-  if (days < 14) return "Posted 1 week ago";
-  if (days < 30) return `Posted ${Math.floor(days / 7)} weeks ago`;
-  if (days < 60) return "Posted 1 month ago";
-  return `Posted ${Math.floor(days / 30)} months ago`;
 };
 
 const jobType = (time, type) => {
@@ -225,14 +213,16 @@ const Ic = {
 };
 
 // ── Compact list card ─────────────────────────────────────────
-function ListCard({ job, active, saved, onSelect, onToggleSave }) {
-  const posted = postedAgo(job.created);
+function ListCard({ job, active, saved, onSelect, onToggleSave, visaType }) {
+  const days = daysSincePosted(job);
+  const posted = postedLabel(days);
+  const stale = isStale(days);
   const type = jobType(job.contract_time, job.contract_type);
   const salary = cleanSalary(job.salary);
 
   return (
     <div
-      className={`aj-lc ${active ? "is-active" : ""}`}
+      className={`aj-lc ${active ? "is-active" : ""} ${stale ? "is-stale" : ""}`}
       onClick={() => onSelect(job)}
     >
       <div className="aj-lc-top">
@@ -263,6 +253,7 @@ function ListCard({ job, active, saved, onSelect, onToggleSave }) {
         )}
         {job.direct && <span className="aj-badge aj-badge--type">Direct from employer</span>}
         <SalaryCheck check={job.salary_check} />
+        <SettlementTag job={job} visaType={visaType} />
         {job.seniority === "entry" && <span className="aj-badge aj-badge--mode">Early career</span>}
         {salary && salary !== "Salary not specified" && (
           <span className="aj-badge aj-badge--salary">{salary}</span>
@@ -281,6 +272,7 @@ function ListCard({ job, active, saved, onSelect, onToggleSave }) {
         {posted && (
           <div className="aj-lc-posted">
             {Ic.clock()} {posted}
+            {stale && <span className="aj-stale"> May have closed</span>}
           </div>
         )}
       </div>
@@ -289,7 +281,7 @@ function ListCard({ job, active, saved, onSelect, onToggleSave }) {
 }
 
 // ── Detail panel (the in-app description view) ────────────────
-function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDesc }) {
+function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDesc, visaType }) {
   const [companyRoles, setCompanyRoles] = useState(null);
   const [companyRolesLoading, setCompanyRolesLoading] = useState(false);
 
@@ -348,14 +340,14 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
       <div className="aj-detail-empty fade-in">
         <div className="aj-empty-card">
           
-          <h3 className="aj-empty-h">Select a role to view intelligence</h3>
+          <h3 className="aj-empty-h">Select a role to see the details</h3>
           <p className="aj-empty-p">
-            We map descriptions directly against the Home Office register to
-            verify sponsorship viability.
+            You'll see the full description, the employer's register status and
+            the salary checks.
           </p>
         </div>
         <div className="aj-empty-tips">
-          <h4>How to Use This Feed</h4>
+          <h4>How to use this list</h4>
           <ul>
             <li>
               <strong>Filter to verified sponsors:</strong> Toggle "Visa Sponsors Only" to see
@@ -486,6 +478,7 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
       </div>
 
       <SalaryCheck check={job.salary_check} variant="card" job={job} />
+      <SettlementTag job={job} visaType={visaType} variant="card" />
 
       {job.savedAt && (
         <div className="aj-recheck">
@@ -812,7 +805,7 @@ export default function Jobs({ onNavigate }) {
             onClick={() => runSearch()}
             disabled={loading}
           >
-            {loading ? "Scanning..." : "Search Market"}
+            {loading ? "Searching..." : "Search"}
           </button>
         </div>
 
@@ -848,9 +841,11 @@ export default function Jobs({ onNavigate }) {
 
         {viewTab === "results" && jobs.some((j) => j.direct) && (
           <p className="aj-direct-note">
-            {jobs.filter((j) => j.direct).length} of these roles come straight from{" "}
-            {new Set(jobs.filter((j) => j.direct).map((j) => j.company)).size} employers on the sponsor register, so
-            they are current and carry the full description. The rest come from Reed and Adzuna.
+            {(() => {
+              const n = jobs.filter((j) => j.direct).length;
+              const e = new Set(jobs.filter((j) => j.direct).map((j) => j.company)).size;
+              return `${n} of these ${n === 1 ? "roles comes" : "roles come"} straight from ${e} ${e === 1 ? "employer" : "employers"} on the sponsor register, so ${n === 1 ? "it is" : "they are"} current and ${n === 1 ? "carries" : "carry"} the full description. The rest come from Reed and Adzuna.`;
+            })()}
           </p>
         )}
 
@@ -927,6 +922,7 @@ export default function Jobs({ onNavigate }) {
                     saved={isSaved(job)}
                     onSelect={(j) => setSelectedKey(jobKey(j))}
                     onToggleSave={toggleSave}
+                    visaType={visaType}
                   />
                 ))}
                 <div className="aj-feed-end">End of results for "{query}"</div>
@@ -939,6 +935,7 @@ export default function Jobs({ onNavigate }) {
             className={`aj-detail-col ${selectedKey || (displayed.length > 0 && active) ? "is-open" : ""}`}
           >
             <Detail
+              visaType={visaType}
               job={active}
               saved={active ? isSaved(active) : false}
               onToggleSave={toggleSave}
@@ -968,7 +965,7 @@ export default function Jobs({ onNavigate }) {
 // ─────────────────────────────────────────────────────────────
 const styles = `
 
-:root {--bg:var(--c-bg);--surface:var(--c-surface);--surface-2:rgba(var(--c-ink-rgb),0.03);--border:var(--c-line);--border-hi:rgba(var(--c-green-rgb),0.4);--pur:var(--c-green);--pur2:var(--c-green);--teal:var(--c-ok);--gold:var(--c-brass);--red:var(--c-danger);--tx:var(--c-ink);--tx2:var(--c-ink-2);--tx3:var(--c-ink-3);}
+:root {--bg:var(--c-bg);--surface:var(--c-surface);--surface-2:rgba(var(--c-ink-rgb),0.03);--border:var(--c-line);--border-hi:rgba(var(--c-green-rgb),0.4);--pur:var(--c-green);--pur2:var(--c-green);--teal:var(--c-green);--gold:var(--c-brass);--red:var(--c-danger);--tx:var(--c-ink);--tx2:var(--c-ink-2);--tx3:var(--c-ink-3);}
 
 .aj-wrapper {background:var(--bg);min-height:calc(100vh - 56px);color:var(--tx);font-family:var(--font-body);}
 .aj-wrapper * {box-sizing:border-box;}
@@ -1000,7 +997,7 @@ const styles = `
 .aj-tabs button:hover {color:var(--tx);}
 .aj-tabs button.active {background:rgba(var(--c-green-rgb),0.15);color:var(--pur);}
 .aj-visa-toggle {display:flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--teal);color:var(--teal);padding:8px 16px;border-radius:99px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
-.aj-visa-toggle:hover {background:rgba(var(--c-ok-rgb),0.1);}
+.aj-visa-toggle:hover {background:rgba(var(--c-green-rgb),0.08);}
 .aj-visa-toggle.is-on {background:var(--teal);color:var(--c-on-green);}
 
 
@@ -1009,7 +1006,7 @@ const styles = `
 .aj-company-roles-btn:hover {border-color:var(--teal);color:var(--teal);}
 .aj-company-roles-list {display:flex;flex-direction:column;gap:8px;}
 .aj-company-role-item {display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(var(--c-ink-rgb),0.02);border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--tx);font-size:13.5px;font-weight:600;transition:all 0.2s;}
-.aj-company-role-item:hover {border-color:var(--teal);background:rgba(var(--c-ok-rgb),0.05);}
+.aj-company-role-item:hover {border-color:var(--teal);background:rgba(var(--c-green-rgb),0.05);}
 .aj-company-role-loc {font-size:12px;color:var(--tx3, var(--tx2));font-weight:500;}
 .aj-company-roles-empty {font-size:13px;color:var(--tx3, var(--tx2));}
 
@@ -1030,11 +1027,13 @@ const styles = `
 .aj-lc-meta {font-size:13px;color:var(--tx2);margin-bottom:12px;}
 .aj-lc-badges {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
 .aj-badge {font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;display:flex;align-items:center;gap:4px;}
-.aj-badge--verified {background:rgba(var(--c-ok-rgb),0.1);color:var(--teal);border:1px solid rgba(var(--c-ok-rgb),0.2);}
+.aj-badge--verified {background:rgba(var(--c-ok-rgb),0.1);color:var(--c-ok);border:1px solid rgba(var(--c-ok-rgb),0.2);}
 .aj-badge--salary {background:rgba(var(--c-green-rgb),0.1);color:var(--c-green);border:1px solid rgba(var(--c-green-rgb),0.2);}
 .aj-badge--type {background:rgba(var(--c-ink-rgb),0.05);color:var(--tx2);border:1px solid var(--border);}
 .aj-badge--mode {background:rgba(var(--c-brass-rgb),0.1);color:var(--gold);border:1px solid rgba(var(--c-brass-rgb),0.2);}
 .aj-lc-posted-row {font-size:11.5px;color:var(--tx3);display:flex;align-items:center;gap:6px;}
+.aj-lc.is-stale {opacity:0.7;}
+.aj-stale {font-weight:600;color:var(--c-warn);}
 
 
 /* Detail Column */
@@ -1047,7 +1046,7 @@ const styles = `
 .aj-recheck-btn:hover {border-color:var(--teal);color:var(--teal);}
 .aj-recheck-btn:disabled {opacity:0.6;cursor:not-allowed;}
 .aj-recheck-result {margin-top:10px;padding:12px 16px;border-radius:10px;font-size:13px;line-height:1.5;}
-.aj-recheck-result.is-live {background:rgba(var(--c-ok-rgb),0.08);border:1px solid rgba(var(--c-ok-rgb),0.25);color:var(--teal);}
+.aj-recheck-result.is-live {background:rgba(var(--c-ok-rgb),0.08);border:1px solid rgba(var(--c-ok-rgb),0.25);color:var(--c-ok);}
 .aj-recheck-result.is-gone {background:rgba(var(--c-brass-rgb),0.08);border:1px solid rgba(var(--c-brass-rgb),0.25);color:var(--c-brass);}
 
 .aj-view-tabs {display:flex;gap:8px;margin:16px 0;}
@@ -1062,7 +1061,7 @@ const styles = `
 .aj-empty-h {font-size:18px;font-weight:700;margin:0 0 8px;color:var(--tx);}
 .aj-empty-p {font-size:14px;color:var(--tx2);margin:0;line-height:1.5;}
 .aj-empty-tips {background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:24px;}
-.aj-empty-tips h4 {font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--pur);margin:0 0 16px;}
+.aj-empty-tips h4 {font-size:14px;font-weight:700;color:var(--tx);margin:0 0 16px;}
 .aj-empty-tips ul {margin:0;padding-left:20px;color:var(--tx2);font-size:13.5px;line-height:1.6;display:flex;flex-direction:column;gap:12px;}
 .aj-empty-tips strong {color:var(--tx);}
 

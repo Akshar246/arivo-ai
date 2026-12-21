@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
+import { PF_CONTEXT_KEY } from "../hooks/useCareerProfile";
 
 // ─────────────────────────────────────────────────────────────
 // ARIVO CAREER ENGINE · The "Anti-ChatGPT" UI
@@ -180,8 +181,8 @@ const COACH_MODES = [
   {
     id: "general",
     icon: Ic.spark(),
-    name: "General Intelligence",
-    desc: "Ask anything. Grounded in live UK data.",
+    name: "Ask anything",
+    desc: "Job and career questions, using live UK listings.",
     suggestions: [
       "Which companies sponsor ML engineers?",
       "Write a UK-style cover letter template",
@@ -190,8 +191,8 @@ const COACH_MODES = [
   {
     id: "localizer",
     icon: Ic.globe(),
-    name: "Experience Localizer",
-    desc: "Translate home-country roles to UK scale.",
+    name: "Explain your experience",
+    desc: "Present overseas experience for UK employers.",
     status: "beta",
     suggestions: [
       "Translate my CGPA to the UK degree scale",
@@ -211,8 +212,8 @@ const COACH_MODES = [
   {
     id: "interview",
     icon: Ic.target(),
-    name: "Mock Interviewer",
-    desc: "Simulate interviews from live URLs.",
+    name: "Interview practice",
+    desc: "Practise questions and get feedback.",
     suggestions: [
       "Ask me a UK behavioral question",
       "How do I answer 'Tell me about a time you failed'?",
@@ -221,8 +222,8 @@ const COACH_MODES = [
   {
     id: "tone",
     icon: Ic.pen(),
-    name: "Tone & Culture Scanner",
-    desc: "Check your emails for UK corporate fit.",
+    name: "UK tone check",
+    desc: "Check emails and messages for UK workplace tone.",
     suggestions: [
       "Does this networking email sound too aggressive?",
       "Make this sound more British corporate",
@@ -309,8 +310,18 @@ function RichText({ text }) {
   );
 }
 
+// The target role lives on the career profile, which the home page caches in localStorage
+const readTargetRole = () => {
+  try {
+    return JSON.parse(localStorage.getItem(PF_CONTEXT_KEY) || "{}").targetRole || "";
+  } catch {
+    return "";
+  }
+};
+
 export default function Chat() {
   const { currentUser } = useAuth();
+  const [targetRole] = useState(readTargetRole);
   const firstName = currentUser?.name?.split(" ")[0] || "there";
 
   const [activeMode, setActiveMode] = useState(() =>
@@ -449,7 +460,7 @@ export default function Chat() {
         {/* ── LEFT: The Arsenal (Mobile: Top Scroll Bar) ── */}
         <aside className="panel panel-left">
           <div className="panel-header">
-            <span className="eyebrow">Command Modules</span>
+            <span className="eyebrow">Modes</span>
           </div>
           <div className="sidebar-nav">
             {COACH_MODES.map((mode) => (
@@ -603,7 +614,7 @@ export default function Chat() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={onKeyDown}
-                placeholder={`Query ${currentModeData.name}...`}
+                placeholder="Type your message..."
               />
               <button
                 className="btn-send"
@@ -622,18 +633,18 @@ export default function Chat() {
         {/* ── RIGHT: Context Board (Hidden on Mobile) ── */}
         <aside className="panel panel-right">
           <div className="panel-header">
-            <span className="eyebrow">The Arivo Edge</span>
+            <span className="eyebrow">What the coach uses</span>
           </div>
           <div className="context-scroll">
             <div className="ctx-group">
-              <div className="ctx-group-label">Why Arivo ≠ ChatGPT</div>
+              <div className="ctx-group-label">Live data</div>
               <div className="ctx-card active">
                 <div className="ctx-header">
-                  {Ic.shield()} Real-Time DB Hooks
+                  {Ic.shield()} Sponsor register check
                 </div>
                 <div className="ctx-desc">
-                  Your answers are cross-referenced with 120,000+ licensed UK visa
-                  sponsors.
+                  In Sponsorship Guide, employers you mention are checked against the Home
+                  Office register of 120,000+ licensed sponsors.
                 </div>
               </div>
               <div className="ctx-card active">
@@ -644,13 +655,13 @@ export default function Chat() {
               </div>
             </div>
             <div className="ctx-group">
-              <div className="ctx-group-label">Context Loaded</div>
+              <div className="ctx-group-label">Your profile</div>
               <div className="ctx-card">
                 <div className="ctx-header">
-                  {Ic.target()} Profile Targeting
+                  {Ic.target()} Target role
                 </div>
                 <div className="ctx-value">
-                  {currentUser?.targetRole || "Not set yet. Add it in your profile."}
+                  {targetRole || "Not set yet. Add it in your profile."}
                 </div>
               </div>
             </div>
@@ -788,7 +799,7 @@ const styles = `
 .ctx-group {display:flex;flex-direction:column;gap:12px;}
 .ctx-group-label {font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-3);margin-left:4px;}
 .ctx-card {background:rgba(var(--c-ink-rgb),0.08);border:1px solid var(--border);border-radius:12px;padding:16px;}
-.ctx-card.active {border-color:rgba(var(--c-ok-rgb),0.3);background:rgba(var(--c-ok-rgb),0.05);}
+.ctx-card.active {border-color:var(--c-line-2);background:var(--c-surface);}
 .ctx-header {display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;}
 .ctx-header svg {color:var(--text-3);}
 .ctx-card.active .ctx-header svg {color:var(--teal);}

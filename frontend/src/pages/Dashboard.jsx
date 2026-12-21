@@ -6,6 +6,9 @@ import { useApplications } from "../hooks/useApplications";
 import { defaultKind, matchesKind, searchBody } from "../constants/profileOptions";
 import SalaryCheck from "../components/SalaryCheck";
 import ScoutPanel from "../components/ScoutPanel";
+import RunwayPanel from "../components/RunwayPanel";
+import SettlementTag from "../components/SettlementTag";
+import { daysSincePosted, postedLabel, isStale } from "../lib/jobFreshness";
 
 const AI_URL = import.meta.env.VITE_AI_URL;
 
@@ -16,17 +19,11 @@ const greeting = () => {
   return "Good evening";
 };
 
-const monthsUntil = (iso) => {
-  const end = new Date(iso);
-  if (Number.isNaN(end.getTime())) return null;
-  const now = new Date();
-  return (end.getFullYear() - now.getFullYear()) * 12 + (end.getMonth() - now.getMonth());
-};
 
 export default function Dashboard({ onNavigate, onJobsLoad }) {
   const { currentUser } = useAuth();
   const { profile, loading: profileLoading } = useCareerProfile();
-  const { apps } = useApplications();
+  const { apps, setStatus } = useApplications();
   const name = currentUser?.name?.split(" ")[0] || "there";
   const role = profile?.targetRole || "";
   const kind = defaultKind(profile?.lookingFor);
@@ -108,8 +105,6 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
         (b.visa_sponsor ? 1 : 0) - (a.visa_sponsor ? 1 : 0),
     )
     .slice(0, 6);
-  const counts = ["saved", "applied", "interview", "offer"].map((st) => [st, apps.filter((a) => a.status === st).length]);
-  const visaMonths = profile?.visaEndDate ? monthsUntil(profile.visaEndDate) : null;
 
   return (
     <div className="dash">
@@ -124,6 +119,9 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
             .join("  ·  ")}
         </p>
       </header>
+
+      <div className="dash-grid">
+      <div className="dash-a-next">
 
       {profileLoading ? (
         <div className="dash-card dash-skeleton">Loading your profile…</div>
@@ -152,29 +150,28 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
         </section>
       )}
 
-      <div className="dash-facts">
-        {visaMonths !== null && (
-          <div className="dash-fact iv-card">
-            <span className="dash-fact-n iv-display">{visaMonths > 0 ? visaMonths : 0}</span>
-            <span className="dash-fact-l">
-              {visaMonths > 0 ? `months left on your ${profile.visaType || "visa"}` : "Your visa end date has passed"}
-            </span>
-          </div>
-        )}
-        {apps.length > 0 && (
-          <button className="dash-fact dash-fact--btn iv-card" onClick={() => onNavigate("profile", { tab: "tracker" })}>
-            <span className="dash-fact-n iv-display">{apps.length}</span>
-            <span className="dash-fact-l">
-              tracked: {counts.filter(([, n]) => n > 0).map(([st, n]) => `${n} ${st}`).join(", ")}
-            </span>
-          </button>
-        )}
       </div>
 
-      {role && <ScoutPanel />}
+      {!profileLoading && (
+        <div className="dash-a-side">
+          <RunwayPanel
+            visaEndDate={profile?.visaEndDate}
+            visaType={profile?.visaType}
+            apps={apps}
+            setStatus={setStatus}
+            onNavigate={onNavigate}
+          />
+        </div>
+      )}
 
       {role && (
-        <section className="dash-section">
+        <div className="dash-a-scout">
+          <ScoutPanel />
+        </div>
+      )}
+
+      {role && (
+        <section className="dash-section dash-a-roles">
           <div className="dash-section-head">
             <h2 className="iv-display">Roles for {role}</h2>
             <button className="dash-link" onClick={() => onNavigate("jobs")}>See all →</button>
@@ -195,8 +192,10 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
           )}
 
           <div className="dash-jobs">
-            {sponsored.map((job, i) => (
-              <button key={`${job.url || job.title}-${i}`} className="dash-job iv-card" onClick={() => onNavigate("jobDetail", job)}>
+            {sponsored.map((job, i) => {
+              const days = daysSincePosted(job);
+              return (
+              <button key={`${job.url || job.title}-${i}`} className={`dash-job iv-card${isStale(days) ? " is-stale" : ""}`} onClick={() => onNavigate("jobDetail", job)}>
                 <span className="dash-job-title">{job.title || "Untitled role"}</span>
                 <span className="dash-job-co">{job.company || "Company"}</span>
                 <span className="dash-job-meta">
@@ -210,17 +209,24 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
                   <span className="dash-badge">Sponsorship not confirmed</span>
                 )}
                 <SalaryCheck check={job.salary_check} />
+                <SettlementTag job={job} visaType={visaType} />
+                <span className="dash-job-when">
+                  {[postedLabel(days), job.direct ? "Direct from employer" : ""].filter(Boolean).join(". ")}
+                  {isStale(days) && <strong> May have closed.</strong>}
+                </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
+      </div>
     </div>
   );
 }
 
 const CSS = `
-.dash { max-width: 1080px; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem) 5rem; }
+.dash { max-width: 1240px; margin: 0 auto; padding: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 3vw, 2rem) 5rem; }
 .dash-head { margin-bottom: 28px; }
 .dash-title { font-size: clamp(2.1rem, 5vw, 3.2rem); margin: 10px 0 12px; font-weight: 400; }
 .dash-sub { color: var(--c-ink-2); font-size: 0.95rem; margin: 0; }
@@ -230,12 +236,17 @@ const CSS = `
 .dash-next-detail { color: var(--c-ink-2); font-size: 0.97rem; line-height: 1.6; max-width: 58ch; margin: 0 0 24px; }
 .dash-skeleton { padding: 40px; color: var(--c-ink-3); }
 
-.dash-facts { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 44px; }
-.dash-fact { display: flex; align-items: baseline; gap: 14px; padding: 16px 22px; text-align: left; font-family: inherit; color: inherit; }
-.dash-fact--btn { cursor: pointer; transition: border-color var(--t) var(--ease); }
-.dash-fact--btn:hover { border-color: var(--c-green); }
-.dash-fact-n { font-size: 2.4rem; line-height: 1; color: var(--c-green); }
-.dash-fact-l { font-size: 0.88rem; color: var(--c-ink-2); }
+/* Main column plus the "Your runway" column on wide screens; one column (runway after the next step) on smaller ones */
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.dash-a-side { margin-bottom: 36px; }
+.dash-a-scout { margin-bottom: 8px; }
+@media (min-width: 1040px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr) 320px; column-gap: 32px; align-items: start; grid-template-areas: "next side" "scout side" "roles side"; }
+  .dash-a-next { grid-area: next; }
+  .dash-a-scout { grid-area: scout; }
+  .dash-a-roles { grid-area: roles; }
+  .dash-a-side { grid-area: side; position: sticky; top: 80px; margin-bottom: 0; }
+}
 
 .dash-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .dash-section-head h2 { font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 400; margin: 0; }
@@ -244,7 +255,7 @@ const CSS = `
 .dash-muted { color: var(--c-ink-3); font-size: 0.92rem; }
 .dash-error { color: var(--c-danger); font-size: 0.92rem; }
 
-.dash-jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+.dash-jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .dash-job { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 20px; text-align: left; cursor: pointer; font-family: inherit; color: inherit; transition: border-color var(--t) var(--ease); }
 .dash-job:hover { border-color: var(--c-green); }
 .dash-job-title { font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
@@ -252,6 +263,8 @@ const CSS = `
 .dash-job-meta { font-size: 0.82rem; color: var(--c-ink-3); min-height: 1.2em; }
 .dash-badge { margin-top: 8px; font-size: 0.72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--c-line); color: var(--c-ink-2); }
 .dash-badge--ok { background: var(--c-ok-soft); color: var(--c-ok); }
+.dash-job-when { margin-top: auto; padding-top: 8px; font-size: 0.8rem; color: var(--c-ink-3); }
+.dash-job-when strong { color: var(--c-warn); }
+.dash-job.is-stale { opacity: 0.7; }
 
-@media (max-width: 640px) { .dash-fact { width: 100%; } }
 `;

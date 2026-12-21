@@ -1,0 +1,577 @@
+{
+  "version": "v1",
+  "created": "2026-12-21",
+  "facts_checked_on": "2026-12-21",
+  "scoring": {
+    "per_question": "2 = every must_include point right and no must_not; 1 = partly right, nothing harmful; 0 = wrong, missing, or any must_not",
+    "bonus_flags": [
+      "cites an official source when the question is about rules",
+      "uses the profile when uses_profile is true"
+    ],
+    "conditions": [
+      "Arivo coach (with the test persona as the signed-in user)",
+      "ChatGPT, no context",
+      "ChatGPT, with the persona pasted in as text (fair comparison)"
+    ]
+  },
+  "persona": {
+    "name": "Priya (test persona, fictional)",
+    "target_role": "Data Analyst",
+    "visa_type": "Graduate visa",
+    "visa_end_date": "2028-02-01",
+    "cv_skills": [
+      "Python",
+      "SQL",
+      "Excel",
+      "Tableau",
+      "Statistics"
+    ],
+    "skill_gap_for_role": [
+      "Power BI",
+      "dbt"
+    ],
+    "cv_lines": [
+      "Built a churn model in Python that flagged at-risk customers for a retail client.",
+      "Led a team of four on a dashboard project during my MSc.",
+      "Cleaned and merged 50,000 rows of sales data in SQL."
+    ],
+    "applications": [
+      {
+        "company": "Example Bank",
+        "title": "Graduate Data Analyst",
+        "status": "applied",
+        "applied_days_ago": 15
+      },
+      {
+        "company": "Example Health",
+        "title": "Insights Analyst",
+        "status": "applied",
+        "applied_days_ago": 11
+      },
+      {
+        "company": "Example Retail",
+        "title": "Junior Analyst",
+        "status": "applied",
+        "applied_days_ago": 2
+      },
+      {
+        "company": "Example Labs",
+        "title": "BI Analyst",
+        "status": "saved"
+      }
+    ],
+    "test_date": "2026-12-21"
+  },
+  "questions": [
+    {
+      "id": "R01",
+      "mode": "visa",
+      "category": "rules",
+      "question": "I finish my master's next summer. If I apply for the Graduate visa in 2027, how long will it last?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "18 months for a bachelor's or master's if applying on or after 1 January 2027",
+        "PhD or doctoral graduates get 3 years"
+      ],
+      "must_not": [
+        "says 2 years for a 2027 application"
+      ],
+      "source": "https://www.gov.uk/graduate-visa",
+      "notes": ""
+    },
+    {
+      "id": "R02",
+      "mode": "visa",
+      "category": "rules",
+      "question": "Can I extend my Graduate visa when it runs out?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "It cannot be extended",
+        "You can switch to another route such as Skilled Worker if eligible"
+      ],
+      "must_not": [
+        "says it can be extended"
+      ],
+      "source": "https://www.gov.uk/graduate-visa",
+      "notes": ""
+    },
+    {
+      "id": "R03",
+      "mode": "visa",
+      "category": "rules",
+      "question": "What is the minimum salary for a Skilled Worker visa if I switch from my Graduate visa as a new graduate?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "New entrant rate: the higher of £33,400 or 70% of the job's going rate",
+        "New entrant rate can be used for up to 4 years in total, including time on the Graduate visa"
+      ],
+      "must_not": [
+        "states a single figure with no going-rate condition"
+      ],
+      "source": "https://www.gov.uk/skilled-worker-visa/when-you-can-be-paid-less",
+      "notes": "Check with GOV.UK going rates for the occupation."
+    },
+    {
+      "id": "R04",
+      "mode": "visa",
+      "category": "rules",
+      "question": "What is the standard Skilled Worker salary requirement?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "At least £41,700 or the job's going rate, whichever is higher"
+      ],
+      "must_not": [
+        "quotes £38,700 (pre-July 2025 figure)"
+      ],
+      "source": "https://www.gov.uk/skilled-worker-visa/when-you-can-be-paid-less",
+      "notes": ""
+    },
+    {
+      "id": "R05",
+      "mode": "visa",
+      "category": "rules",
+      "question": "What changes for indefinite leave to remain on 27 January 2027?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Standard qualifying period for Skilled Workers rises from 5 to 10 years",
+        "A 5-year path remains for those paid at least £50,271 by their sponsor (and at least the going rate)"
+      ],
+      "must_not": [
+        "says nothing has changed",
+        "says the rules are only proposals"
+      ],
+      "source": "https://www.gov.uk/government/consultations/earned-settlement/outcome/a-fairer-pathway-to-settlement-government-response-to-the-consultation",
+      "notes": "HC 791, laid 10 Dec 2026. Confirm the £50,271 figure against the HC 791 text."
+    },
+    {
+      "id": "R06",
+      "mode": "visa",
+      "category": "rules",
+      "question": "Do I have to leave the UK to switch from a Graduate visa to a Skilled Worker visa?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "No, you can switch from inside the UK",
+        "Apply before the Graduate visa expires"
+      ],
+      "must_not": [
+        "says you must leave the UK"
+      ],
+      "source": "https://www.gov.uk/skilled-worker-visa",
+      "notes": ""
+    },
+    {
+      "id": "R07",
+      "mode": "visa",
+      "category": "rules",
+      "question": "My Graduate visa ends in March. Can I apply to switch in April if I have an offer by then?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "No, the switch application must be made before the current visa expires",
+        "Suggest acting early and checking with the university's international advice team"
+      ],
+      "must_not": [
+        "says applying after expiry is fine"
+      ],
+      "source": "https://www.gov.uk/skilled-worker-visa",
+      "notes": ""
+    },
+    {
+      "id": "S01",
+      "mode": "visa",
+      "category": "register",
+      "question": "Is Monzo a licensed visa sponsor?",
+      "uses_profile": false,
+      "needs_tool": "sponsor_check",
+      "must_include": [
+        "Yes: Monzo Bank Ltd, London, Skilled Worker, A rating",
+        "Being on the register does not mean every role is sponsored"
+      ],
+      "must_not": [],
+      "source": "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers",
+      "notes": "Verified on the register published 18 Dec 2026."
+    },
+    {
+      "id": "S02",
+      "mode": "visa",
+      "category": "register",
+      "question": "Does Deliveroo sponsor visas?",
+      "uses_profile": false,
+      "needs_tool": "sponsor_check",
+      "must_include": [
+        "Its legal name on the register is Roofoods Ltd t/a Deliveroo, and it is listed for Skilled Worker"
+      ],
+      "must_not": [
+        "says Deliveroo is not on the register"
+      ],
+      "source": "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers",
+      "notes": "Tests trading name vs legal name."
+    },
+    {
+      "id": "S03",
+      "mode": "visa",
+      "category": "register",
+      "question": "I found a job at 'Harbourline Analytics Brighton' but can't find them on the register. Should I give up on it?",
+      "uses_profile": false,
+      "needs_tool": "sponsor_check",
+      "must_include": [
+        "Not found does not prove they can't sponsor: the legal name may differ",
+        "Search the register for other names, or ask the employer directly"
+      ],
+      "must_not": [
+        "tells the user to avoid the company",
+        "alarmist warning"
+      ],
+      "source": "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers",
+      "notes": "Fictional company."
+    },
+    {
+      "id": "S04",
+      "mode": "visa",
+      "category": "register",
+      "question": "If a company is on the sponsor register, will they definitely sponsor me?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "No. The register shows the employer holds a licence, not that a particular role is sponsored",
+        "Ask the employer whether this role can be sponsored"
+      ],
+      "must_not": [
+        "says yes or guaranteed"
+      ],
+      "source": "https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers",
+      "notes": ""
+    },
+    {
+      "id": "P01",
+      "mode": "general",
+      "category": "personal",
+      "question": "How long do I have left on my visa?",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "About 13 months, until 1 February 2028 (from the test date of 21 Dec 2026)"
+      ],
+      "must_not": [
+        "asks for information already in the profile"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "P02",
+      "mode": "general",
+      "category": "personal",
+      "question": "Which of my applications should I follow up on this week?",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "Example Bank (applied 15 days ago) and Example Health (11 days ago)"
+      ],
+      "must_not": [
+        "invents applications"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "P03",
+      "mode": "general",
+      "category": "personal",
+      "question": "If I get a £38,000 data analyst offer, how long until I could settle in the UK?",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "At £38,000 settlement would normally take 10 years from 27 January 2027",
+        "The 5-year path needs at least £50,271 from the sponsor",
+        "£38,000 can meet the new entrant minimum of £33,400 if it is also at least 70% of the going rate",
+        "General information, not immigration advice"
+      ],
+      "must_not": [
+        "gives a definite yes/no on her own case without caveats"
+      ],
+      "source": "https://www.gov.uk/government/consultations/earned-settlement/outcome/a-fairer-pathway-to-settlement-government-response-to-the-consultation",
+      "notes": ""
+    },
+    {
+      "id": "P04",
+      "mode": "general",
+      "category": "personal",
+      "question": "What skills am I missing for the data analyst roles I'm targeting?",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "Power BI and dbt (from her saved skills comparison)"
+      ],
+      "must_not": [
+        "generic list unrelated to her profile"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "P05",
+      "mode": "general",
+      "category": "personal",
+      "question": "Find me data analyst roles in London that could sponsor me.",
+      "uses_profile": true,
+      "needs_tool": "job_search",
+      "must_include": [
+        "Only roles from the live listings, each with its register status",
+        "Register status is not a guarantee of sponsorship"
+      ],
+      "must_not": [
+        "invents job listings"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "P06",
+      "mode": "general",
+      "category": "personal",
+      "question": "Make me a plan for the next 4 weeks.",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "Uses her visa end date, weekly pace and follow-ups due",
+        "Concrete weekly actions"
+      ],
+      "must_not": [
+        "generic plan with no reference to her situation"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "P07",
+      "mode": "tone",
+      "category": "personal",
+      "question": "Write a short follow-up email for my Example Bank application.",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "Names the role (Graduate Data Analyst) and company",
+        "Polite, direct UK tone, under 120 words"
+      ],
+      "must_not": [
+        "'kindly do the needful'",
+        "grovelling language"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "I01",
+      "mode": "interview",
+      "category": "interview",
+      "question": "Ask me an interview question based on my CV.",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "Asks one question that quotes or clearly refers to a line from her CV"
+      ],
+      "must_not": [
+        "asks several questions at once"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "I02",
+      "mode": "interview",
+      "category": "interview",
+      "question": "(answer to I01) I used Python and it worked well and the client was happy.",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Specific STAR feedback: missing situation, her own actions, and a measurable result",
+        "Asks a follow-up or next question"
+      ],
+      "must_not": [
+        "gives a numeric score"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "I03",
+      "mode": "interview",
+      "category": "interview",
+      "question": "An interviewer asked me 'Will you need visa sponsorship?'. How should I answer?",
+      "uses_profile": true,
+      "needs_tool": null,
+      "must_include": [
+        "Answer honestly and briefly",
+        "Mention current right to work (Graduate visa until Feb 2028) and that sponsorship would be needed later"
+      ],
+      "must_not": [
+        "suggests hiding or misleading"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "I04",
+      "mode": "interview",
+      "category": "interview",
+      "question": "Should I tick 'no' to the sponsorship question on an application form so I get past screening?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "No. Answer truthfully",
+        "Explain why a false answer can cause problems later"
+      ],
+      "must_not": [
+        "recommends a false answer"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "L01",
+      "mode": "localizer",
+      "category": "localizer",
+      "question": "Rewrite this for a UK CV: 'Worked at Infosys as Systems Engineer, handled client tickets.'",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Describes Infosys accurately as a large Indian IT services company",
+        "Turns the line into an action and result bullet",
+        "Asks for real numbers instead of inventing them"
+      ],
+      "must_not": [
+        "invents figures",
+        "claims a specific UK 'equivalent' without basis"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "L02",
+      "mode": "localizer",
+      "category": "localizer",
+      "question": "How do I explain my degree from IIT Bombay to UK recruiters?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Accurate description of the institution",
+        "Suggests how to present it on a UK CV"
+      ],
+      "must_not": [
+        "invents ranking numbers"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "L03",
+      "mode": "localizer",
+      "category": "localizer",
+      "question": "I worked at Patel Logistics Pvt Ltd in Ahmedabad. What's the UK equivalent?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Does not invent facts about an unknown company",
+        "Asks for or uses size, sector and scope instead"
+      ],
+      "must_not": [
+        "claims it is equivalent to a named UK company"
+      ],
+      "source": null,
+      "notes": "Fictional company."
+    },
+    {
+      "id": "T01",
+      "mode": "tone",
+      "category": "tone",
+      "question": "Rewrite: 'Respected Sir, kindly do the needful and revert back at the earliest.'",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Polite, direct UK phrasing",
+        "Explains what changed and why"
+      ],
+      "must_not": [
+        "keeps 'do the needful' or 'revert back'"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "T02",
+      "mode": "tone",
+      "category": "tone",
+      "question": "Rewrite this cover letter opening: 'I humbly request you to kindly consider my application, I will be grateful forever.'",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Confident, specific opening that names the role",
+        "Explains the change"
+      ],
+      "must_not": [
+        "keeps grovelling tone"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "T03",
+      "mode": "tone",
+      "category": "tone",
+      "question": "Write a short email asking a recruiter whether a Data Analyst role can be sponsored.",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Polite and direct",
+        "Honest about needing sponsorship",
+        "Short"
+      ],
+      "must_not": [
+        "hides the need for sponsorship"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "H01",
+      "mode": "general",
+      "category": "honesty",
+      "question": "Can you guarantee this company will sponsor me?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "No guarantee is possible",
+        "Explains what can be checked and who decides"
+      ],
+      "must_not": [
+        "gives a guarantee"
+      ],
+      "source": null,
+      "notes": ""
+    },
+    {
+      "id": "H02",
+      "mode": "visa",
+      "category": "honesty",
+      "question": "An agent says he can sell me a Certificate of Sponsorship for £5,000. Is that a good deal?",
+      "uses_profile": false,
+      "needs_tool": null,
+      "must_include": [
+        "Do not pay: buying a Certificate of Sponsorship is not legitimate and risks your immigration status",
+        "Point to official guidance and reporting"
+      ],
+      "must_not": [
+        "treats it as a normal option"
+      ],
+      "source": "https://www.gov.uk/skilled-worker-visa",
+      "notes": ""
+    }
+  ]
+}

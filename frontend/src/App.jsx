@@ -379,7 +379,7 @@ function AppRouter() {
     if (showLanding) {
       return <Landing onGetStarted={() => setShowLanding(false)} />;
     }
-    return <Login onLogin={() => setPage("dashboard")} />;
+    return <Login onLogin={() => setPage("dashboard")} onBack={() => setShowLanding(true)} />;
   }
 
   // New account that has not answered the onboarding questions yet.
