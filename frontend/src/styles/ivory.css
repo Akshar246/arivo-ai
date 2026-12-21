@@ -1,55 +1,53 @@
-/* ─────────────────────────────────────────────────────────────
-   IVORY DESIGN SYSTEM
-   One palette, one type scale, a few primitives. Applied by adding
-   the `ivory` class to a page root. Pages not yet converted keep the
-   old look until they get the class.
-
-   Palette: warm ivory ground, deep forest green for action and
-   "verified", one muted brass accent. No gradients, no glow.
-   Motion: short state transitions only. Nothing loops.
-   ───────────────────────────────────────────────────────────── */
+/* Design tokens for the app (signed-in pages).
+   The variable names are older than the look, so some read oddly:
+   --c-green is the main action colour (navy by day, light blue by night),
+   --c-brass is the amber text colour, --c-amber the bright board amber for highlights.
+   The look matches the landing page (src/pages/landing.css): concrete grey,
+   navy actions, departure-board amber, Barlow type.
+   Motion: short state transitions only. Nothing loops. */
 
 .ivory,
 :root {
-  --c-bg: #f5f1e8;
-  --c-surface: #fffdf8;
-  --c-surface-2: #faf6ec;
-  --c-ink: #15231c;
-  --c-ink-2: #4f5b54;
-  --c-ink-3: #66706a;
-  --c-line: #e2dccd;
-  --c-line-2: #cfc7b4;
-  --c-green: #0f3d2e;
-  --c-green-2: #14503c;
-  --c-green-soft: #e4eee7;
-  --c-brass: #8f7236;
-  --c-brass-soft: #f1e8d0;
-  --c-ok: #1e7a55;
-  --c-ok-soft: #e1f0e8;
-  --c-warn: #8a5e0f;
-  --c-warn-soft: #f6ebd2;
-  --c-danger: #a83a2e;
-  --c-danger-soft: #f6e1dd;
-  --c-on-green: #f5f1e8;
-  --c-brand: #0f3d2e;
-  --c-danger-line: #e3b8b1;
-  --c-warn-line: #e6d3a3;
-  --c-placeholder: #9a9f97;
-  --c-ink-rgb: 21, 35, 28;
-  --c-green-rgb: 15, 61, 46;
-  --c-ok-rgb: 30, 122, 85;
-  --c-danger-rgb: 168, 58, 46;
-  --c-brass-rgb: 143, 114, 54;
+  --c-bg: #e7ebef;
+  --c-surface: #f6f8fa;
+  --c-surface-2: #eef1f4;
+  --c-ink: #142030;
+  --c-ink-2: #4a5867;
+  --c-ink-3: #5d6a78;
+  --c-line: #d2d9e0;
+  --c-line-2: #bcc6d0;
+  --c-green: #1f3a5f;
+  --c-green-2: #2a4b77;
+  --c-green-soft: #dfe7f1;
+  --c-brass: #8a5800;
+  --c-brass-soft: #f8ecd3;
+  --c-amber: #f0a92e;
+  --c-ok: #1d7a4e;
+  --c-ok-soft: #e0f1e8;
+  --c-warn: #8a5800;
+  --c-warn-soft: #f8ecd3;
+  --c-danger: #b3261e;
+  --c-danger-soft: #f8e3e1;
+  --c-on-green: #f6f8fa;
+  --c-brand: #19212b;
+  --c-danger-line: #eab8b3;
+  --c-warn-line: #ecd3a0;
+  --c-placeholder: #7d8995;
+  --c-ink-rgb: 20, 32, 48;
+  --c-green-rgb: 31, 58, 95;
+  --c-ok-rgb: 29, 122, 78;
+  --c-danger-rgb: 179, 38, 30;
+  --c-brass-rgb: 138, 88, 0;
   color-scheme: light;
 
-  --radius: 10px;
-  --radius-lg: 16px;
-  --shadow: 0 1px 2px rgba(21, 35, 28, 0.04), 0 8px 24px rgba(21, 35, 28, 0.06);
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow: 0 1px 2px rgba(20, 32, 48, 0.05), 0 8px 24px rgba(20, 32, 48, 0.07);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t: 160ms;
 
-  --font-display: "Instrument Serif", "Fraunces", Georgia, serif;
-  --font-body: "Geist", "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 body {
@@ -85,15 +83,14 @@ body {
 /* ── Type ───────────────────────────────────────────────────── */
 .ivory .iv-display {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.08;
 }
 .ivory .iv-eyebrow {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   color: var(--c-brass);
 }
 
@@ -147,7 +144,7 @@ body {
   transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease);
 }
 .ivory .iv-input::placeholder {
-  color: #9a9f97;
+  color: var(--c-placeholder);
 }
 .ivory .iv-input:focus {
   outline: none;
@@ -182,35 +179,36 @@ body {
 /* ── Dark theme: the same palette, deepened ─────────────────── */
 :root[data-theme="dark"],
 :root[data-theme="dark"] .ivory {
-  --c-bg: #0f1512;
-  --c-surface: #161e19;
-  --c-surface-2: #1b2520;
-  --c-ink: #efead9;
-  --c-ink-2: #b4bdb3;
-  --c-ink-3: #8c978e;
-  --c-line: #26332b;
-  --c-line-2: #364639;
-  --c-green: #6dc29a;
-  --c-green-2: #86d1ae;
-  --c-green-soft: #1c2f25;
-  --c-brass: #d4b66f;
-  --c-brass-soft: #2c2616;
-  --c-ok: #5fc795;
-  --c-ok-soft: #183024;
-  --c-warn: #d9ad5c;
-  --c-warn-soft: #2e2514;
-  --c-danger: #ee8a7c;
-  --c-danger-soft: #33201d;
-  --c-on-green: #0b1410;
-  --c-brand: #12261e;
+  --c-bg: #111923;
+  --c-surface: #17212c;
+  --c-surface-2: #1c2733;
+  --c-ink: #e3e8ed;
+  --c-ink-2: #9ba8b5;
+  --c-ink-3: #8593a1;
+  --c-line: #263240;
+  --c-line-2: #34424f;
+  --c-green: #9cc0ea;
+  --c-green-2: #b6d1f0;
+  --c-green-soft: #1b2a3c;
+  --c-brass: #f2b54a;
+  --c-brass-soft: #2e2615;
+  --c-amber: #f0a92e;
+  --c-ok: #4cc38a;
+  --c-ok-soft: #15301f;
+  --c-warn: #f2b54a;
+  --c-warn-soft: #2e2615;
+  --c-danger: #f4867c;
+  --c-danger-soft: #33201f;
+  --c-on-green: #0f1a26;
+  --c-brand: #19212b;
   --c-danger-line: #5a312b;
   --c-warn-line: #5a4a22;
-  --c-placeholder: #6f7a72;
-  --c-ink-rgb: 239, 234, 217;
-  --c-green-rgb: 109, 194, 154;
-  --c-ok-rgb: 95, 199, 149;
-  --c-danger-rgb: 238, 138, 124;
-  --c-brass-rgb: 212, 182, 111;
+  --c-placeholder: #6f7d8b;
+  --c-ink-rgb: 227, 232, 237;
+  --c-green-rgb: 156, 192, 234;
+  --c-ok-rgb: 76, 195, 138;
+  --c-danger-rgb: 244, 134, 124;
+  --c-brass-rgb: 242, 181, 74;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.3);
   color-scheme: dark;
 }
@@ -257,7 +255,7 @@ body {
 .ivory .nb-logo {
   font-family: var(--font-display);
   font-size: 24px;
-  font-weight: 400;
+  font-weight: 600;
   letter-spacing: -0.01em;
   background: none;
   -webkit-text-fill-color: var(--c-ink);
@@ -289,8 +287,8 @@ body {
   left: 14px;
   right: 14px;
   bottom: -1px;
-  height: 2px;
-  background: var(--c-green);
+  height: 3px;
+  background: var(--c-amber);
 }
 .ivory .nb-divider {
   background: var(--c-line);
@@ -321,7 +319,7 @@ body {
   color: var(--c-green);
 }
 .ivory .nb-tab-glow {
-  background: var(--c-green);
+  background: var(--c-amber);
   box-shadow: none;
 }
 
