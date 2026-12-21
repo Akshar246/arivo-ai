@@ -1879,8 +1879,9 @@ const CSS = `
 
 .prof-details { display: flex; flex-direction: column; gap: 16px; }
 .prof-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--tx2); }
-.prof-tag--btn { border: none; cursor: pointer; background: var(--s2); color: var(--tx2); font-family: inherit; }
-.prof-tag--btn.prof-tag--good { background: rgba(var(--c-ok-rgb),0.12); color: var(--tl); }
+.prof-tag--btn { border: 1px solid var(--c-line-2); cursor: pointer; background: transparent; color: var(--c-ink-2); font-family: inherit; }
+.prof-tag--btn:hover { border-color: var(--c-ink); color: var(--c-ink); }
+.prof-tag--btn.prof-tag--good { background: var(--c-green); border-color: var(--c-green); color: var(--c-on-green); }
 .prof-danger { color: var(--red); }
 .prof-export { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
 .prof-delete { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }

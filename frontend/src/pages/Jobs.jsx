@@ -340,14 +340,14 @@ function Detail({ job, saved, onToggleSave, onClose, onScan, onNavigate, fullDes
       <div className="aj-detail-empty fade-in">
         <div className="aj-empty-card">
           
-          <h3 className="aj-empty-h">Select a role to view intelligence</h3>
+          <h3 className="aj-empty-h">Select a role to see the details</h3>
           <p className="aj-empty-p">
-            We map descriptions directly against the Home Office register to
-            verify sponsorship viability.
+            You'll see the full description, the employer's register status and
+            the salary checks.
           </p>
         </div>
         <div className="aj-empty-tips">
-          <h4>How to Use This Feed</h4>
+          <h4>How to use this list</h4>
           <ul>
             <li>
               <strong>Filter to verified sponsors:</strong> Toggle "Visa Sponsors Only" to see
@@ -805,7 +805,7 @@ export default function Jobs({ onNavigate }) {
             onClick={() => runSearch()}
             disabled={loading}
           >
-            {loading ? "Scanning..." : "Search Market"}
+            {loading ? "Searching..." : "Search"}
           </button>
         </div>
 
@@ -841,9 +841,11 @@ export default function Jobs({ onNavigate }) {
 
         {viewTab === "results" && jobs.some((j) => j.direct) && (
           <p className="aj-direct-note">
-            {jobs.filter((j) => j.direct).length} of these roles come straight from{" "}
-            {new Set(jobs.filter((j) => j.direct).map((j) => j.company)).size} employers on the sponsor register, so
-            they are current and carry the full description. The rest come from Reed and Adzuna.
+            {(() => {
+              const n = jobs.filter((j) => j.direct).length;
+              const e = new Set(jobs.filter((j) => j.direct).map((j) => j.company)).size;
+              return `${n} of these ${n === 1 ? "roles comes" : "roles come"} straight from ${e} ${e === 1 ? "employer" : "employers"} on the sponsor register, so ${n === 1 ? "it is" : "they are"} current and ${n === 1 ? "carries" : "carry"} the full description. The rest come from Reed and Adzuna.`;
+            })()}
           </p>
         )}
 
@@ -963,7 +965,7 @@ export default function Jobs({ onNavigate }) {
 // ─────────────────────────────────────────────────────────────
 const styles = `
 
-:root {--bg:var(--c-bg);--surface:var(--c-surface);--surface-2:rgba(var(--c-ink-rgb),0.03);--border:var(--c-line);--border-hi:rgba(var(--c-green-rgb),0.4);--pur:var(--c-green);--pur2:var(--c-green);--teal:var(--c-ok);--gold:var(--c-brass);--red:var(--c-danger);--tx:var(--c-ink);--tx2:var(--c-ink-2);--tx3:var(--c-ink-3);}
+:root {--bg:var(--c-bg);--surface:var(--c-surface);--surface-2:rgba(var(--c-ink-rgb),0.03);--border:var(--c-line);--border-hi:rgba(var(--c-green-rgb),0.4);--pur:var(--c-green);--pur2:var(--c-green);--teal:var(--c-green);--gold:var(--c-brass);--red:var(--c-danger);--tx:var(--c-ink);--tx2:var(--c-ink-2);--tx3:var(--c-ink-3);}
 
 .aj-wrapper {background:var(--bg);min-height:calc(100vh - 56px);color:var(--tx);font-family:var(--font-body);}
 .aj-wrapper * {box-sizing:border-box;}
@@ -995,7 +997,7 @@ const styles = `
 .aj-tabs button:hover {color:var(--tx);}
 .aj-tabs button.active {background:rgba(var(--c-green-rgb),0.15);color:var(--pur);}
 .aj-visa-toggle {display:flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--teal);color:var(--teal);padding:8px 16px;border-radius:99px;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s;}
-.aj-visa-toggle:hover {background:rgba(var(--c-ok-rgb),0.1);}
+.aj-visa-toggle:hover {background:rgba(var(--c-green-rgb),0.08);}
 .aj-visa-toggle.is-on {background:var(--teal);color:var(--c-on-green);}
 
 
@@ -1004,7 +1006,7 @@ const styles = `
 .aj-company-roles-btn:hover {border-color:var(--teal);color:var(--teal);}
 .aj-company-roles-list {display:flex;flex-direction:column;gap:8px;}
 .aj-company-role-item {display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(var(--c-ink-rgb),0.02);border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--tx);font-size:13.5px;font-weight:600;transition:all 0.2s;}
-.aj-company-role-item:hover {border-color:var(--teal);background:rgba(var(--c-ok-rgb),0.05);}
+.aj-company-role-item:hover {border-color:var(--teal);background:rgba(var(--c-green-rgb),0.05);}
 .aj-company-role-loc {font-size:12px;color:var(--tx3, var(--tx2));font-weight:500;}
 .aj-company-roles-empty {font-size:13px;color:var(--tx3, var(--tx2));}
 
@@ -1025,7 +1027,7 @@ const styles = `
 .aj-lc-meta {font-size:13px;color:var(--tx2);margin-bottom:12px;}
 .aj-lc-badges {display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
 .aj-badge {font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;display:flex;align-items:center;gap:4px;}
-.aj-badge--verified {background:rgba(var(--c-ok-rgb),0.1);color:var(--teal);border:1px solid rgba(var(--c-ok-rgb),0.2);}
+.aj-badge--verified {background:rgba(var(--c-ok-rgb),0.1);color:var(--c-ok);border:1px solid rgba(var(--c-ok-rgb),0.2);}
 .aj-badge--salary {background:rgba(var(--c-green-rgb),0.1);color:var(--c-green);border:1px solid rgba(var(--c-green-rgb),0.2);}
 .aj-badge--type {background:rgba(var(--c-ink-rgb),0.05);color:var(--tx2);border:1px solid var(--border);}
 .aj-badge--mode {background:rgba(var(--c-brass-rgb),0.1);color:var(--gold);border:1px solid rgba(var(--c-brass-rgb),0.2);}
@@ -1044,7 +1046,7 @@ const styles = `
 .aj-recheck-btn:hover {border-color:var(--teal);color:var(--teal);}
 .aj-recheck-btn:disabled {opacity:0.6;cursor:not-allowed;}
 .aj-recheck-result {margin-top:10px;padding:12px 16px;border-radius:10px;font-size:13px;line-height:1.5;}
-.aj-recheck-result.is-live {background:rgba(var(--c-ok-rgb),0.08);border:1px solid rgba(var(--c-ok-rgb),0.25);color:var(--teal);}
+.aj-recheck-result.is-live {background:rgba(var(--c-ok-rgb),0.08);border:1px solid rgba(var(--c-ok-rgb),0.25);color:var(--c-ok);}
 .aj-recheck-result.is-gone {background:rgba(var(--c-brass-rgb),0.08);border:1px solid rgba(var(--c-brass-rgb),0.25);color:var(--c-brass);}
 
 .aj-view-tabs {display:flex;gap:8px;margin:16px 0;}
@@ -1059,7 +1061,7 @@ const styles = `
 .aj-empty-h {font-size:18px;font-weight:700;margin:0 0 8px;color:var(--tx);}
 .aj-empty-p {font-size:14px;color:var(--tx2);margin:0;line-height:1.5;}
 .aj-empty-tips {background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:24px;}
-.aj-empty-tips h4 {font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--pur);margin:0 0 16px;}
+.aj-empty-tips h4 {font-size:14px;font-weight:700;color:var(--tx);margin:0 0 16px;}
 .aj-empty-tips ul {margin:0;padding-left:20px;color:var(--tx2);font-size:13.5px;line-height:1.6;display:flex;flex-direction:column;gap:12px;}
 .aj-empty-tips strong {color:var(--tx);}
 
