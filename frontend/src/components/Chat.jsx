@@ -405,12 +405,19 @@ export default function Chat() {
       ]);
     } catch (e) {
       console.warn("API Error:", e);
+      // The AI service sends 503 with a "detail" when every model is over its limit.
+      // Anything else means we never got an answer from it.
+      const busy =
+        e.response?.status === 503 &&
+        typeof e.response.data?.detail === "string";
       setMessages((prev) => [
         ...prev,
         {
           role: "arivo",
           isError: true,
-          text: "I couldn't reach the coach just now. It may be waking up, so try again in a minute.",
+          text: busy
+            ? "The coach is busy right now. Try again in a few minutes, or later today if it's still busy."
+            : "I couldn't reach the coach just now. It may be waking up, so try again in a minute.",
           time: now(),
         },
       ]);
@@ -546,7 +553,7 @@ export default function Chat() {
                           className="btn-retry"
                           onClick={() => send(lastUserText, true)}
                         >
-                          ↻ Retry Connection
+                          Try again
                         </button>
                       )}
                     </div>

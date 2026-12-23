@@ -95,19 +95,36 @@ async def limit_body_size(request: Request, call_next):
 
 # ─────────────────────────────────────────────
 # LLM SETUP
-# Groq hosts the models; a backup model takes over if the primary fails
+# Groq hosts the models; if one fails, the next in the list takes over
 # temperature=0.4 means fairly factual responses
 # not too creative, not too robotic
 # ─────────────────────────────────────────────
 PRIMARY_MODEL = "openai/gpt-oss-120b"
 BACKUP_MODEL = "openai/gpt-oss-20b"
+# Groq counts free limits per model, so a third one keeps the coach answering when the first two run out.
+# It is a Groq "preview" model and can be retired at short notice: check console.groq.com/docs/deprecations.
+LAST_RESORT_MODEL = "qwen/qwen3.8-27b"
 
 primary_llm = ChatGroq(model=PRIMARY_MODEL, temperature=0.4)
 backup_llm = ChatGroq(model=BACKUP_MODEL, temperature=0.4)
+# Reasoning off and hidden, so its thinking never ends up inside an answer or breaks JSON parsing
+last_resort_llm = ChatGroq(
+    model=LAST_RESORT_MODEL,
+    temperature=0.4,
+    reasoning_effort="none",
+    reasoning_format="hidden",
+)
+
+# Tried in this order
+CHAT_MODELS = (
+    (PRIMARY_MODEL, primary_llm),
+    (BACKUP_MODEL, backup_llm),
+    (LAST_RESORT_MODEL, last_resort_llm),
+)
 
 # If the primary call fails (model retired, rate limit, outage),
-# LangChain retries the same request on the backup model.
-llm = primary_llm.with_fallbacks([backup_llm])
+# LangChain retries the same request on the next model.
+llm = primary_llm.with_fallbacks([backup_llm, last_resort_llm])
 
 # ─────────────────────────────────────────────
 # RAG SETUP
@@ -680,7 +697,8 @@ def health_check():
 # Health check: "/" only proves the server is up. This tests the parts
 # that can fail while the server still says "running".
 _llm_health = {"checked_at": 0.0, "result": None}
-LLM_CHECK_SECONDS = 300
+# Each check spends one request per model, and the free plan allows few a day, so reuse results for an hour
+LLM_CHECK_SECONDS = 3600
 
 
 def _check_model(model):
@@ -698,6 +716,7 @@ def _check_llms():
     result = {
         "llm_primary": _check_model(primary_llm),
         "llm_backup": _check_model(backup_llm),
+        "llm_last_resort": _check_model(last_resort_llm),
     }
     _llm_health.update(checked_at=now, result=result)
     return result
@@ -828,18 +847,18 @@ Message: {request.message}"""
     final_system_prompt = selected_prompt + rules_block + context_data
 
     def generate(system_text):
-        """Ask the primary model, then the backup. Returns (answer, model name) so we always know who answered."""
+        """Ask each model in turn until one answers. Returns (answer, model name) so we always know who answered."""
         # Plain messages, not a prompt template: job listings and user text can contain { }, which a
         # template would treat as placeholders and crash on.
         messages = [SystemMessage(content=system_text), *history, HumanMessage(content=request.message)]
         last_error = None
-        for name, model in ((PRIMARY_MODEL, primary_llm), (BACKUP_MODEL, backup_llm)):
+        for name, model in CHAT_MODELS:
             try:
                 return model.invoke(messages).content, name
             except Exception as e:  # rate limit, timeout, provider error
                 last_error = e
                 print(f"Chat: {name} failed ({type(e).__name__}: {str(e)[:200]})")
-        raise RuntimeError(f"both models failed: {last_error}")
+        raise RuntimeError(f"all models failed: {last_error}")
 
     try:
         response, used_model = generate(final_system_prompt)
