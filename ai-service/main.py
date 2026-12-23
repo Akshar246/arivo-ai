@@ -24,6 +24,7 @@ import visa_rules
 import rules_kb
 import profile_context
 import scout
+import coach_jobs
 import search_terms
 import security
 import sponsor_match
@@ -537,7 +538,7 @@ def fetch_reed_jobs(query, max_results=25, location="london"):
 
 
 def hybrid_job_search(
-    query, k=5, location="london", full_time=None, part_time=None, category=None
+    query, k=5, location="london", full_time=None, part_time=None, category=None, default_role=""
 ):
     # ─────────────────────────────────────────────
     # HYBRID SEARCH: Combine ChromaDB + Live APIs
@@ -579,6 +580,9 @@ def hybrid_job_search(
     # This ensures users get fresh, current jobs even if ChromaDB is limited
     print(f"Fetching live from Adzuna + Reed...")
 
+    # "Find me jobs that sponsor" names no role, so the student's own target role is used
+    no_role = f"\nIf the message names no job role or field, return: {default_role}\n" if default_role else ""
+
     extraction_prompt = f"""Extract just the job role or field from this message.
 Return ONLY 1-3 words. Nothing else.
 
@@ -588,14 +592,14 @@ Examples:
 "ML engineer roles with visa" → machine learning engineer
 "Find accounting jobs" → accountant
 "I want to work in finance" → finance analyst
-
+{no_role}
 Message: {query}
 Job role:"""
 
     try:
         # A plain job title goes straight through; only sentences cost a model request
         clean_query = search_terms.search_term(
-            query, lambda _: llm.invoke(extraction_prompt).content
+            query, lambda _: llm.invoke(extraction_prompt).content, context=default_role
         )
         print(f"Search term: {clean_query}")
     except:
@@ -773,7 +777,7 @@ def chat(request: ChatRequest, http_request: Request):
     # Dynamic Prompts based on User Module Selection
     system_prompts = {
         "general": """You are Arivo, an elite AI career coach for international students in the UK. 
-Use the provided job listings to answer. Do not make up jobs. Be direct, confident, and highly strategic.""",
+Be direct, confident, and highly strategic. Only mention vacancies that appear under JOB LISTINGS below: never make up a job, an employer or a link.""",
         "localizer": """You are a top-tier UK tech recruiter and 'Prestige Translator'. 
 The user is providing their home-country experience. 
 Your job: 
@@ -844,15 +848,23 @@ Message: {request.message}"""
             print(f"Visa extraction error: {e}")
             pass  # Fallback to standard prompt if extraction fails
 
-    # Standard job fallback for general mode. A failed job search must not take the whole answer down.
+    # Search for jobs only when the message asks for them. A failed search must not take the answer down.
     elif request.mode == "general":
-        try:
-            relevant_docs = hybrid_job_search(request.message, k=5)
-            context_data = "\n\nReal UK Job Listings Context:\n" + "\n".join(
-                [doc.page_content for doc in relevant_docs]
-            )
-        except Exception as e:
-            print(f"Chat job search failed, answering without listings: {e}")
+        context_data = coach_jobs.NO_SEARCH
+        previous = next((m.content for m in reversed(history) if isinstance(m, HumanMessage)), None)
+        job_query = coach_jobs.job_request(request.message, previous)
+        if job_query:
+            place = coach_jobs.city(job_query)
+            try:
+                docs = hybrid_job_search(
+                    job_query, k=40, location=place, default_role=student.get("target_role", "")
+                )
+                context_data = coach_jobs.listings_context([d.metadata for d in docs], place)
+            except Exception as e:
+                print(f"Chat job search failed, answering without listings: {e}")
+
+    # Salaries quoted from listings must not be mistaken for unsourced visa rules
+    listings = context_data if "JOB LISTINGS (" in context_data else ""
 
     final_system_prompt = (
         selected_prompt + rules_block + profile_context.context(student) + context_data
@@ -876,14 +888,14 @@ Message: {request.message}"""
         response, used_model = generate(final_system_prompt)
         rules_check = "not_needed"
         if rules_block:
-            problems = rules_kb.answer_problems(response, own_periods)
+            problems = rules_kb.answer_problems(response, own_periods, listings)
             rules_check = "passed"
             if problems:
                 # One retry with the reasons spelled out, then fall back to the checked rules themselves
                 print(f"Chat rules check failed ({used_model}): {problems}")
                 response, used_model = generate(final_system_prompt + rules_kb.correction_note(problems))
                 rules_check = "regenerated"
-                if rules_kb.answer_problems(response, own_periods):
+                if rules_kb.answer_problems(response, own_periods, listings):
                     response, used_model, rules_check = rules_kb.safe_answer(), "none", "fallback"
     except RuntimeError as e:
         print(f"Chat unavailable: {e}")
@@ -904,6 +916,7 @@ Message: {request.message}"""
         "model": used_model,
         "rules_check": rules_check,
         "profile_used": bool(student),
+        "searched_jobs": bool(listings),
     }
 
 

@@ -56,3 +56,10 @@ def test_safe_answer_lists_every_rule_and_no_stale_figure():
         assert r["source"] in text
     assert kb.find_stale_figures(text) == []
     assert "not immigration advice" in text
+
+
+def test_salaries_from_listings_need_no_citation_but_old_rules_are_still_caught():
+    listings = "1. Data Analyst | Example Bank | London | £38,700 | 2 years experience"
+    assert kb.answer_problems("Example Bank pays £38,700 and wants 2 years of experience.", (), listings) == []
+    assert kb.answer_problems("Example Bank pays £38,700.")  # no listings: an out-of-date threshold
+    assert kb.answer_problems("The minimum salary is £26,200.", (), listings)

@@ -146,11 +146,15 @@ def find_stale_figures(text):
     return [f for f in STALE_FIGURES if f in t]
 
 
-def answer_problems(text, known_periods=()):
+def answer_problems(text, known_periods=(), listings=""):
     """Problems with a rules answer: stale figures, or figures and periods with no citation.
 
     known_periods are the student's own ("13 months" left on their visa), which no rule can source.
+    listings is the job listings text, if any: salaries and contract lengths in it come from the employers,
+    so an answer that quotes jobs needs no citation, only no out-of-date figure of its own.
     """
+    if listings:
+        return [f"states the out-of-date figure {f}" for f in find_stale_figures(text) if f not in _norm(listings)]
     problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)]
     unsourced = text or ""
     for period in sorted(known_periods, key=len, reverse=True):

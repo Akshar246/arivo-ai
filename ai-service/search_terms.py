@@ -36,12 +36,16 @@ def plain_title(text):
     return title
 
 
-def search_term(text, ask_model):
-    """The term to search for. ask_model(text) is only called for sentences we have not seen before."""
+def search_term(text, ask_model, context=""):
+    """The term to search for. ask_model(text) is only called for sentences we have not seen before.
+
+    context is anything else the answer depends on, such as the student's target role, so one student's
+    remembered answer is never given to another with a different role.
+    """
     title = plain_title(text)
     if title:
         return title
-    key = " ".join(str(text or "").lower().split())
+    key = (" ".join(str(text or "").lower().split()), str(context or "").lower())
     if key in _remembered:
         _remembered.move_to_end(key)
         return _remembered[key]

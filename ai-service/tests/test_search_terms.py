@@ -74,3 +74,9 @@ def test_memory_is_bounded():
     for n in range(search_terms.MAX_REMEMBERED + 20):
         search_terms.search_term(f"find me job {n}", lambda _: "x")
     assert len(search_terms._remembered) == search_terms.MAX_REMEMBERED
+
+
+def test_same_sentence_for_different_target_roles_is_kept_apart():
+    first = search_terms.search_term("find me jobs", lambda _: "data analyst", context="Data Analyst")
+    second = search_terms.search_term("find me jobs", lambda _: "nurse", context="Nurse")
+    assert (first, second) == ("data analyst", "nurse")
