@@ -23,6 +23,7 @@ import sponsor_boards
 import visa_rules
 import rules_kb
 import scout
+import search_terms
 import security
 import sponsor_match
 import threading
@@ -591,8 +592,11 @@ Message: {query}
 Job role:"""
 
     try:
-        clean_query = llm.invoke(extraction_prompt).content.strip()
-        print(f"Extracted search term: {clean_query}")
+        # A plain job title goes straight through; only sentences cost a model request
+        clean_query = search_terms.search_term(
+            query, lambda _: llm.invoke(extraction_prompt).content
+        )
+        print(f"Search term: {clean_query}")
     except:
         clean_query = query
         print(f"Could not extract query, using original: {clean_query}")
