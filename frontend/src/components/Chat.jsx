@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
-import { PF_CONTEXT_KEY } from "../hooks/useCareerProfile";
+import { PF_CONTEXT_KEY, useCareerProfile } from "../hooks/useCareerProfile";
+import { useApplications } from "../hooks/useApplications";
+import { buildCoachProfile } from "../lib/coachProfile";
 
 // ─────────────────────────────────────────────────────────────
 // ARIVO CAREER ENGINE · The "Anti-ChatGPT" UI
@@ -310,18 +312,42 @@ function RichText({ text }) {
   );
 }
 
-// The target role lives on the career profile, which the home page caches in localStorage
-const readTargetRole = () => {
-  try {
-    return JSON.parse(localStorage.getItem(PF_CONTEXT_KEY) || "{}").targetRole || "";
-  } catch {
-    return "";
-  }
+// The career profile is also cached in localStorage, so a question asked before it has
+// loaded (the backend can take a while to wake up) still gets the main details
+const readCachedProfile = () => readLS(PF_CONTEXT_KEY, null);
+
+// What the side panel says the coach can see: the same summary that is sent
+const profileLines = (p, trackerFailed) => {
+  if (!p) return [];
+  const a = p.applications;
+  const end = p.visaEndDate && new Date(p.visaEndDate);
+  const until =
+    end && !Number.isNaN(end.getTime()) && p.visaType !== "UK citizen / settled"
+      ? `until ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+      : "";
+  const total = a ? a.saved + a.applied + a.interview + a.offer + a.rejected : 0;
+  return [
+    ["Target role", p.targetRole],
+    ["Visa", [p.visaType, until].filter(Boolean).join(", ")],
+    ["Skills", p.skills.length ? `${p.skills.length} saved` : ""],
+    ["Tracker", a ? `${total} ${total === 1 ? "job" : "jobs"} (numbers only)` : trackerFailed ? "Couldn't load" : "Loading"],
+  ];
 };
 
 export default function Chat() {
   const { currentUser } = useAuth();
-  const [targetRole] = useState(readTargetRole);
+  const { profile } = useCareerProfile();
+  const { apps, loading: appsLoading, error: appsError } = useApplications();
+  const [cachedProfile] = useState(readCachedProfile);
+  const coachProfile = buildCoachProfile(
+    profile || cachedProfile,
+    appsLoading || appsError ? null : apps,
+  );
+  // A question passed from another page is sent from a timer, which would otherwise hold an old copy
+  const coachProfileRef = useRef(coachProfile);
+  useEffect(() => {
+    coachProfileRef.current = coachProfile;
+  });
   const firstName = currentUser?.name?.split(" ")[0] || "there";
 
   const [activeMode, setActiveMode] = useState(() =>
@@ -398,6 +424,8 @@ export default function Chat() {
         message: text,
         session_id: currentUser?.id || "default",
         mode: activeMode,
+        // The tone check only rewrites the text it is given
+        profile: activeMode === "tone" ? null : coachProfileRef.current,
       });
       setMessages((prev) => [
         ...prev,
@@ -664,12 +692,27 @@ export default function Chat() {
             <div className="ctx-group">
               <div className="ctx-group-label">Your profile</div>
               <div className="ctx-card">
-                <div className="ctx-header">
-                  {Ic.target()} Target role
-                </div>
-                <div className="ctx-value">
-                  {targetRole || "Not set yet. Add it in your profile."}
-                </div>
+                <div className="ctx-header">{Ic.target()} What the coach knows</div>
+                {activeMode === "tone" ? (
+                  <div className="ctx-desc">
+                    Nothing. UK tone check only reads the text you paste.
+                  </div>
+                ) : (
+                  <>
+                    <dl className="ctx-facts">
+                      {profileLines(coachProfile, !!appsError).map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value || "Not set"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="ctx-desc">
+                      Not shared: your name, email, CV text or the employers you
+                      applied to. You can change these details in your profile.
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -811,7 +854,11 @@ const styles = `
 .ctx-header svg {color:var(--text-3);}
 .ctx-card.active .ctx-header svg {color:var(--teal);}
 .ctx-desc {font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.4;}
-.ctx-value {font-size:12px;font-weight:700;color:var(--text);}
+.ctx-facts {margin:0 0 10px;font-size:12px;line-height:1.4;}
+.ctx-facts > div {display:flex;gap:10px;padding:3px 0;}
+.ctx-facts dt {flex:0 0 74px;color:var(--text-2);}
+.ctx-facts dd {margin:0;min-width:0;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
+.ctx-card > .ctx-desc:last-child, .ctx-card > :last-child > .ctx-desc:last-child {margin-bottom:0;}
 
 /* ── STRICT MOBILE OPTIMIZATIONS ── */
 @media (max-width: 1100px) {

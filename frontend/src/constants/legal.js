@@ -1,6 +1,6 @@
 // Contact address and dates shown on the privacy policy and terms.
 export const CONTACT_EMAIL = "aksharchanchlani7006@gmail.com";
-export const LEGAL_UPDATED = "15 October 2026";
+export const LEGAL_UPDATED = "23 December 2026";
 
 // Plain-English text for each page. Every statement is about something the app really does:
 // check it against the code whenever a feature changes what is stored or who receives it.
@@ -36,9 +36,9 @@ export const LEGAL = {
         items: [
           "Vercel hosts the website. Render runs the backend. Hugging Face runs the AI service. MongoDB Atlas stores the database.",
           "Groq's language model receives the text needed to answer you: parts of your CV, job descriptions and what you type in the coach or interview practice, to produce a reply.",
+          "When you message the coach, a short summary of your profile goes with it so the answer fits you: your visa type and end date, target role, skills, the skills you are missing for that role, and how many applications you have at each stage. Your name, email address, CV text and the employers you applied to are not part of that summary. The UK tone check does not get it.",
           "Reed and Adzuna receive job search words such as a role and a place. They do not receive your name or account.",
           "Google sends our emails. They go out through a Gmail account, so your email address and the message pass through Google.",
-          "Google Fonts delivers the site's typefaces, so your browser contacts Google when a page loads. Google can see your IP address when that happens.",
         ],
       },
       {
@@ -62,7 +62,7 @@ export const LEGAL = {
       },
       {
         h: "Cookies and browser storage",
-        body: "We do not use tracking cookies. The site keeps a few things in your browser so it works: your sign-in, your light or dark choice, a copy of your target role and skills, your recent searches and the jobs you saved. They stay on your device and are removed when you sign out or clear your browser data.",
+        body: "We do not use tracking cookies. The site keeps a few things in your browser so it works: your sign-in, your light or dark choice, a copy of your target role, skills and visa details, your coach conversation, the CV and job text you last checked, your weekly target and reminders, your recent searches and the jobs you saved. They stay on your device and, apart from the light or dark choice, are removed when you sign out or clear your browser data.",
       },
       {
         h: "Security",

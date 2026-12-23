@@ -76,7 +76,13 @@ export function AuthProvider({ children }) {
     setToken(null);
     clearStored();
     try {
-      localStorage.removeItem("arivo_pf_context");
+      // Coach chats, CV text, searches and saved jobs stay on this device only while signed in.
+      // The next person to use this browser must not see them. Light or dark mode is kept.
+      [localStorage, sessionStorage].forEach((store) =>
+        Object.keys(store)
+          .filter((key) => key.startsWith("arivo_") && key !== "arivo_theme")
+          .forEach((key) => store.removeItem(key)),
+      );
     } catch {
       /* storage unavailable */
     }

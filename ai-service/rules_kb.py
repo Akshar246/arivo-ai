@@ -146,10 +146,16 @@ def find_stale_figures(text):
     return [f for f in STALE_FIGURES if f in t]
 
 
-def answer_problems(text):
-    """Problems with a rules answer: stale figures, or figures and periods with no citation."""
+def answer_problems(text, known_periods=()):
+    """Problems with a rules answer: stale figures, or figures and periods with no citation.
+
+    known_periods are the student's own ("13 months" left on their visa), which no rule can source.
+    """
     problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)]
-    if _MONEY_OR_PERIOD.search(text or "") and not _CITATION.search(text or ""):
+    unsourced = text or ""
+    for period in sorted(known_periods, key=len, reverse=True):
+        unsourced = re.sub(rf"\b{re.escape(period)}\b", "", unsourced, flags=re.I)
+    if _MONEY_OR_PERIOD.search(unsourced) and not _CITATION.search(text or ""):
         problems.append("gives figures or time periods without citing a checked rule")
     return problems
 

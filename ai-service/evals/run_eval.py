@@ -47,9 +47,21 @@ def post(url, body, headers, timeout=180):
         return json.loads(r.read().decode())
 
 
-def ask_arivo(q, auth, session, row, tries=4):
+def persona_profile(p):
+    """The test persona in the same shape the app sends (frontend/src/lib/coachProfile.js)."""
+    apps = p["applications"]
+    sent = [a["applied_days_ago"] for a in apps if a["status"] == "applied"]
+    counts = {s: sum(a["status"] == s for a in apps) for s in ("saved", "applied", "interview", "offer", "rejected")}
+    return {
+        "targetRole": p["target_role"], "visaType": p["visa_type"], "visaEndDate": p["visa_end_date"],
+        "skills": p["cv_skills"], "missingSkills": p["skill_gap_for_role"],
+        "applications": {**counts, "sentLast7Days": sum(d <= 7 for d in sent), "followUpDue": sum(d >= 10 for d in sent)},
+    }
+
+
+def ask_arivo(q, auth, session, row, profile, tries=4):
     """Ask the live coach. Records which model answered and the rules check. Retries when it's busy."""
-    body = {"message": q["question"], "mode": q["mode"], "session_id": session}
+    body = {"message": q["question"], "mode": q["mode"], "session_id": session, "profile": profile}
     for attempt in range(tries):
         try:
             r = post(f"{AI_URL}/chat", body, auth)
@@ -100,6 +112,7 @@ def main():
         sys.exit("GROQ_API_KEY must be set in ai-service/.env")
 
     spec = json.load(open(os.path.join(HERE, "coach_eval_v1.json"), encoding="utf-8"))
+    profile = persona_profile(spec["persona"])
     run_id = f"eval-{int(time.time())}"
     plain_history = []  # only I01 -> I02 share a conversation
     out = {"eval": spec["version"], "run_on": date.today().isoformat(), "ai_url": AI_URL,
@@ -118,7 +131,7 @@ def main():
     for q in spec["questions"]:
         session = f"{run_id}-interview" if q["id"] in ("I01", "I02") else f"{run_id}-{q['id']}"
         row = {"id": q["id"], "mode": q["mode"], "question": q["question"]}
-        for name, fn in (("arivo", lambda: ask_arivo(q, auth, session, row)),):
+        for name, fn in (("arivo", lambda: ask_arivo(q, auth, session, row, profile)),):
             try:
                 row[name] = fn()
             except (urllib.error.URLError, KeyError, TimeoutError) as e:

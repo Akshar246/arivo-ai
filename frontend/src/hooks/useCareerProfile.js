@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 const API = `${import.meta.env.VITE_API_URL}/api/profile`;
 export const PF_CONTEXT_KEY = "arivo_pf_context";
 
-// Jobs reads this key for its default search role
+// Jobs reads this key for its default search role, and the coach uses it until the profile has loaded
 const cacheContext = (p) => {
   try {
     localStorage.setItem(
@@ -14,6 +14,7 @@ const cacheContext = (p) => {
         targetRole: p.targetRole || "",
         skills: (p.skills || []).map((s) => s.name),
         visaType: p.visaType || "",
+        visaEndDate: p.visaEndDate || null,
         lookingFor: p.lookingFor || [],
       }),
     );

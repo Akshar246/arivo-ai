@@ -22,6 +22,7 @@ import joblib
 import sponsor_boards
 import visa_rules
 import rules_kb
+import profile_context
 import scout
 import search_terms
 import security
@@ -668,6 +669,7 @@ class ChatRequest(BaseModel):
     message: str = Field(max_length=4000)
     session_id: str = Field("default", max_length=80)
     mode: str = Field("general", max_length=20)
+    profile: dict | None = None  # summary of the student; profile_context.py decides what is used
 
 
 class SkillGapRequest(BaseModel):
@@ -798,6 +800,10 @@ Rewrite the text to be polite, confident, and direct—the standard for the UK m
     if request.mode == "visa" or (request.mode == "general" and rules_kb.is_rules_question(request.message)):
         rules_block = rules_kb.rules_context()
 
+    # What we know about this student, so they don't have to repeat it
+    student = profile_context.clean(request.profile) if request.mode in profile_context.MODES else {}
+    own_periods = profile_context.known_periods(student)
+
     # THE VISA INTERCEPTOR: Automatically check the DB if using the Visa mode
     if request.mode == "visa":
         extract_prompt = f"""Extract ALL company names the user is asking about in this message.
@@ -848,7 +854,9 @@ Message: {request.message}"""
         except Exception as e:
             print(f"Chat job search failed, answering without listings: {e}")
 
-    final_system_prompt = selected_prompt + rules_block + context_data
+    final_system_prompt = (
+        selected_prompt + rules_block + profile_context.context(student) + context_data
+    )
 
     def generate(system_text):
         """Ask each model in turn until one answers. Returns (answer, model name) so we always know who answered."""
@@ -868,14 +876,14 @@ Message: {request.message}"""
         response, used_model = generate(final_system_prompt)
         rules_check = "not_needed"
         if rules_block:
-            problems = rules_kb.answer_problems(response)
+            problems = rules_kb.answer_problems(response, own_periods)
             rules_check = "passed"
             if problems:
                 # One retry with the reasons spelled out, then fall back to the checked rules themselves
                 print(f"Chat rules check failed ({used_model}): {problems}")
                 response, used_model = generate(final_system_prompt + rules_kb.correction_note(problems))
                 rules_check = "regenerated"
-                if rules_kb.answer_problems(response):
+                if rules_kb.answer_problems(response, own_periods):
                     response, used_model, rules_check = rules_kb.safe_answer(), "none", "fallback"
     except RuntimeError as e:
         print(f"Chat unavailable: {e}")
@@ -895,6 +903,7 @@ Message: {request.message}"""
         "session_id": request.session_id,
         "model": used_model,
         "rules_check": rules_check,
+        "profile_used": bool(student),
     }
 
 
