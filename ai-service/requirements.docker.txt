@@ -43,7 +43,7 @@ joblib==1.5.3
 scikit-learn==1.9.1
  
 # Data validation
-pydantic==2.14.1
+pydantic==2.14.4
 python-multipart==0.0.31
 
 # Web scraping
