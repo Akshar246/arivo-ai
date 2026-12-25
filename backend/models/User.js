@@ -58,6 +58,17 @@ const userSchema = new mongoose.Schema(
 
     lookingFor: { type: [String], default: [] },
 
+    // Checked in utils/jobPrefs.js
+    jobPrefs: {
+      cities: { type: [String], default: [] }, // favourite first
+      canMove: { type: Boolean, default: false },
+      workModes: { type: [String], default: [] },
+      startDate: { type: Date, default: null },
+      otherRoles: { type: [String], default: [] }, // besides targetRole
+      sponsorsOnly: { type: Boolean, default: false },
+      weeklyTarget: { type: Number, default: null },
+    },
+
     onboardedAt: { type: Date, default: null },
 
     // Sponsorship Scout: opt-in, so nothing is emailed unless the student turns it on

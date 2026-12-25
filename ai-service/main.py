@@ -867,7 +867,7 @@ Message: {request.message}"""
         if job_query:
             if coach_jobs.only_jobs(job_query):
                 rules_block, about_student = "", ""  # nothing to pad a job list with
-            place = coach_jobs.city(job_query)
+            place = coach_jobs.city(job_query, (student.get("cities") or ["london"])[0].lower())
             try:
                 docs = hybrid_job_search(
                     job_query, k=150, location=place, default_role=student.get("target_role", "")

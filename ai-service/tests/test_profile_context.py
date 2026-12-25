@@ -133,3 +133,18 @@ def test_finished_course():
 
 def test_bad_course_details_are_dropped():
     assert pc.context(pc.clean({"studyLevel": ["PhD"], "courseEndDate": "soon", "course": None}), TODAY) == ""
+
+
+def test_job_preferences():
+    p = pc.clean({**PRIYA, "otherRoles": ["BI Analyst"], "cities": ["Leeds", "York"], "canMove": True,
+                  "workModes": ["remote", "moon", "hybrid"], "startDate": "2027-09-15", "weeklyTarget": 5})
+    text = pc.context(p, TODAY)
+    for part in ("Also open to: BI Analyst", "favourite first: Leeds, York. Would move", "hybrid or remote", "Earliest start: September 2027"):
+        assert part in text, part
+    assert "their own target is 5 a week" in pc.plan_context(p, "Make me a plan")
+    assert "1 application sent in the last 7 days (target 5)" in pc.standing(p, TODAY)
+
+
+def test_bad_job_preferences_are_dropped():
+    p = pc.clean({**PRIYA, "cities": "Leeds", "workModes": "remote", "startDate": "x", "weeklyTarget": 9999, "canMove": "yes"})
+    assert not (p["cities"] or p["work_modes"] or p["start"] or p["weekly_target"] or p["can_move"])

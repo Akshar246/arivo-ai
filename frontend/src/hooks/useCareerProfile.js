@@ -19,6 +19,7 @@ const cacheContext = (p) => {
         course: p.course || "",
         courseEndDate: p.courseEndDate || null,
         lookingFor: p.lookingFor || [],
+        jobPrefs: p.jobPrefs || {},
       }),
     );
   } catch {

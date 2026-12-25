@@ -21,6 +21,12 @@ export function buildCoachProfile(profile, apps, now = Date.now()) {
     studyLevel: profile.studyLevel || "",
     course: profile.course || "",
     courseEndDate: profile.courseEndDate || null,
+    otherRoles: profile.jobPrefs?.otherRoles || [],
+    cities: profile.jobPrefs?.cities || [],
+    canMove: !!profile.jobPrefs?.canMove,
+    workModes: profile.jobPrefs?.workModes || [],
+    startDate: profile.jobPrefs?.startDate || null,
+    weeklyTarget: profile.jobPrefs?.weeklyTarget || null,
     skills: (profile.skills || []).map((s) => (typeof s === "string" ? s : s.name)),
     // A comparison made for a different role would mislead the coach
     missingSkills: profile.gap && same(profile.gapRole, profile.targetRole) ? profile.gap.missing_required || [] : [],

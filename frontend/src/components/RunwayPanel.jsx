@@ -1,16 +1,16 @@
 import { useState } from "react";
 import { SETTLEMENT } from "../constants/settlement";
+import { WEEKLY_TARGETS } from "../constants/profileOptions";
 
 // "Your runway": the home page's answer to "am I on track before my visa runs out?"
 // Uses only the student's own data: visa end date from the profile, and tracker dates.
-// The weekly target and "remind me later" choices are kept in this browser only.
+// The weekly target is saved to the account. "Remind me later" is kept in this browser only.
 
 const DAY = 24 * 60 * 60 * 1000;
 const FOLLOW_UP_AFTER_DAYS = 10;
 const SNOOZE_DAYS = 7;
-const TARGET_KEY = "arivo_weekly_target";
+const OLD_TARGET_KEY = "arivo_weekly_target"; // where targets were kept before they moved to the account
 const SNOOZE_KEY = "arivo_followup_snooze";
-const TARGETS = [3, 5, 10];
 
 const CSS = `
 .rw { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-lg); }
@@ -74,9 +74,11 @@ function monthsBetween(now, end) {
   return (end.getFullYear() - a.getFullYear()) * 12 + (end.getMonth() - a.getMonth()) - (end.getDate() < a.getDate() ? 1 : 0);
 }
 
-export default function RunwayPanel({ visaEndDate, visaType, apps, setStatus, onNavigate }) {
+export default function RunwayPanel({ visaEndDate, visaType, apps, setStatus, weeklyTarget, saveWeeklyTarget, onNavigate }) {
   const [now] = useState(() => Date.now());
-  const [target, setTarget] = useState(() => readJSON(TARGET_KEY, null));
+  const [oldTarget] = useState(() => readJSON(OLD_TARGET_KEY, null));
+  const [choice, setChoice] = useState(null); // shown at once, while the account saves
+  const target = choice || weeklyTarget || oldTarget;
   const [snoozed, setSnoozed] = useState(() => readJSON(SNOOZE_KEY, {}));
   const [busyId, setBusyId] = useState("");
   const [note, setNote] = useState("");
@@ -102,9 +104,15 @@ export default function RunwayPanel({ visaEndDate, visaType, apps, setStatus, on
     .sort((a, b) => appliedTime(a) - appliedTime(b));
   const waiting = apps.filter((a) => a.status === "applied").length;
 
-  const chooseTarget = (n) => {
-    setTarget(n);
-    writeJSON(TARGET_KEY, n);
+  const chooseTarget = async (n) => {
+    setChoice(n);
+    setNote("");
+    try {
+      await saveWeeklyTarget(n);
+    } catch {
+      setChoice(null);
+      setNote("Couldn't save your target just now. Try again in a minute.");
+    }
   };
 
   const snooze = (a) => {
@@ -189,7 +197,7 @@ export default function RunwayPanel({ visaEndDate, visaType, apps, setStatus, on
         )}
         <div className="rw-targets" role="group" aria-label="Weekly target">
           <span className="rw-targets-l">Target per week</span>
-          {TARGETS.map((n) => (
+          {WEEKLY_TARGETS.map((n) => (
             <button key={n} type="button" className={`rw-chip${target === n ? " is-on" : ""}`} aria-pressed={target === n} onClick={() => chooseTarget(n)}>
               {n}
             </button>

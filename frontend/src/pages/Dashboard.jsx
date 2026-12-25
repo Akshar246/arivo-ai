@@ -22,12 +22,13 @@ const greeting = () => {
 
 export default function Dashboard({ onNavigate, onJobsLoad }) {
   const { currentUser } = useAuth();
-  const { profile, loading: profileLoading } = useCareerProfile();
+  const { profile, loading: profileLoading, updateProfile } = useCareerProfile();
   const { apps, setStatus } = useApplications();
   const name = currentUser?.name?.split(" ")[0] || "there";
   const role = profile?.targetRole || "";
   const kind = defaultKind(profile?.lookingFor);
   const visaType = profile?.visaType || "";
+  const city = profile?.jobPrefs?.cities?.[0] || "London";
 
   const [jobs, setJobs] = useState([]);
   const [jobsLoading, setJobsLoading] = useState(false);
@@ -38,7 +39,7 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
     setJobsLoading(true);
     setJobsError("");
     try {
-      const res = await axios.post(`${AI_URL}/jobs/search`, searchBody(role, kind, "london", visaType));
+      const res = await axios.post(`${AI_URL}/jobs/search`, searchBody(role, kind, city, visaType));
       const list = res.data.jobs || [];
       setJobs(list);
       if (onJobsLoad) onJobsLoad(list);
@@ -46,7 +47,7 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
       setJobsError("Could not load jobs. Check your connection and try again.");
     }
     setJobsLoading(false);
-  }, [role, kind, visaType, onJobsLoad]);
+  }, [role, kind, city, visaType, onJobsLoad]);
 
   useEffect(() => {
     const t = setTimeout(fetchJobs, 0);
@@ -159,6 +160,8 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
             visaType={profile?.visaType}
             apps={apps}
             setStatus={setStatus}
+            weeklyTarget={profile?.jobPrefs?.weeklyTarget || null}
+            saveWeeklyTarget={(n) => updateProfile({ jobPrefs: { weeklyTarget: n } })}
             onNavigate={onNavigate}
           />
         </div>
@@ -177,7 +180,7 @@ export default function Dashboard({ onNavigate, onJobsLoad }) {
             <button className="dash-link" onClick={() => onNavigate("jobs")}>See all →</button>
           </div>
           <p className="dash-note">
-            London postings from Reed and Adzuna. A badge means the employer appears on the Home Office register of
+            {city} postings from Reed and Adzuna. A badge means the employer appears on the Home Office register of
             licensed sponsors. It doesn't guarantee that a particular role is sponsored.
           </p>
 

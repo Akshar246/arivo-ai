@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const axios = require("axios");
 const { aiHeaders } = require("../utils/aiHeaders");
 const { studyFields } = require("../utils/studyFields");
+const { jobPrefFields, publicJobPrefs } = require("../utils/jobPrefs");
 
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || "http://localhost:8000";
 
@@ -27,6 +28,7 @@ const publicProfile = (user) => {
     university: user.university || "",
     courseEndDate: user.courseEndDate || null,
     lookingFor: user.lookingFor || [],
+    jobPrefs: publicJobPrefs(user.jobPrefs),
     onboarded: !!user.onboardedAt,
     skills: cp.skills || [],
     cvUploadedAt: cp.cvUploadedAt || null,
@@ -68,7 +70,9 @@ const updateProfile = async (req, res) => {
     }
     const study = studyFields(req.body);
     if (study.error) return res.status(400).json({ message: study.error });
-    Object.assign(update, study.update);
+    const prefs = jobPrefFields(req.body.jobPrefs);
+    if (prefs.error) return res.status(400).json({ message: prefs.error });
+    Object.assign(update, study.update, prefs.update);
     if (req.body.lookingFor !== undefined) {
       const list = Array.isArray(req.body.lookingFor) ? req.body.lookingFor : [];
       update.lookingFor = [...new Set(list.filter((x) => LOOKING_FOR.includes(x)))];

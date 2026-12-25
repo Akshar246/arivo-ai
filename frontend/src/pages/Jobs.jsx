@@ -577,7 +577,11 @@ export default function Jobs({ onNavigate }) {
     const context = readLS("arivo_pf_context", {});
     return context.targetRole || "Software Engineer";
   });
-  const [location, setLocation] = useState("London");
+  const [prefs] = useState(() => readLS("arivo_pf_context", {}).jobPrefs || {});
+  const [mainRole] = useState(() => readLS("arivo_pf_context", {}).targetRole || "");
+  const cities = prefs.cities || [];
+  const roles = mainRole ? [mainRole, ...(prefs.otherRoles || [])] : [];
+  const [location, setLocation] = useState(cities[0] || "London");
   const [kind, setKind] = useState(() => defaultKind(readLS("arivo_pf_context", {}).lookingFor));
   const [visaType] = useState(() => readLS("arivo_pf_context", {}).visaType || "");
   const [salaryOk, setSalaryOk] = useState(false);
@@ -590,7 +594,10 @@ export default function Jobs({ onNavigate }) {
   const [error, setError] = useState(false);
   const [jobs, setJobs] = useState([]);
 
-  const [visaOnly, setVisaOnly] = useState(false);
+  const [visaOnly, setVisaOnly] = useState(!!prefs.sponsorsOnly);
+  // Offered only when they've said they don't want office-only work
+  const flexible = (prefs.workModes || []).length > 0 && !prefs.workModes.includes("onsite") ? prefs.workModes : null;
+  const [flexOnly, setFlexOnly] = useState(false);
   const [sortBy, setSortBy] = useState("sponsors");
   const [savedJobs, setSavedJobs] = useState(() => readLS(SAVED_KEY, []));
   const [recent, setRecent] = useState(() => readLS(RECENT_KEY, []));
@@ -729,10 +736,11 @@ export default function Jobs({ onNavigate }) {
   const baseList = viewTab === "saved" ? savedJobs : jobs;
   const byKind = baseList.filter((j) => matchesKind(j, kind));
   const sponsorFiltered = visaOnly ? byKind.filter((j) => j.visa_sponsor) : byKind;
+  const modeFiltered = flexOnly && flexible ? sponsorFiltered.filter((j) => flexible.includes(j.work_mode)) : sponsorFiltered;
   // Keep roles whose published salary could meet the Skilled Worker minimum
   const filtered = salaryOk
-    ? sponsorFiltered.filter((j) => ["meets_general", "graduate_route", "depends"].includes(j.salary_check?.status))
-    : sponsorFiltered;
+    ? modeFiltered.filter((j) => ["meets_general", "graduate_route", "depends"].includes(j.salary_check?.status))
+    : modeFiltered;
   const hasSalaryChecks = jobs.some((j) => j.salary_check?.label);
   const kindHidAll = kind && baseList.length > 0 && byKind.length === 0;
 
@@ -809,6 +817,23 @@ export default function Jobs({ onNavigate }) {
           </button>
         </div>
 
+        {(cities.length > 1 || roles.length > 1) && (
+          <div className="aj-view-tabs aj-kinds" role="group" aria-label="Your roles and cities">
+            {roles.length > 1 &&
+              roles.map((r) => (
+                <button key={r} className={query.toLowerCase() === r.toLowerCase() ? "active" : ""} disabled={loading} onClick={() => runSearch(r)}>
+                  {r}
+                </button>
+              ))}
+            {cities.length > 1 &&
+              cities.map((c) => (
+                <button key={c} className={location.toLowerCase() === c.toLowerCase() ? "active" : ""} disabled={loading} onClick={() => runSearch(query, c)}>
+                  {c}
+                </button>
+              ))}
+          </div>
+        )}
+
         <div className="aj-view-tabs">
           <button
             className={viewTab === "results" ? "active" : ""}
@@ -871,6 +896,16 @@ export default function Jobs({ onNavigate }) {
             >
               {Ic.shield()} Visa Sponsors Only
             </button>
+            {flexible && (
+              <button
+                className={`aj-visa-toggle ${flexOnly ? "is-on" : ""}`}
+                aria-pressed={flexOnly}
+                onClick={() => setFlexOnly(!flexOnly)}
+                title="Only roles whose advert mentions it. Some adverts don't say."
+              >
+                {flexible.map(workModeLabel).join(" or ")} only
+              </button>
+            )}
             {hasSalaryChecks && (
               <button
                 className={`aj-visa-toggle ${salaryOk ? "is-on" : ""}`}

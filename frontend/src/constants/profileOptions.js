@@ -9,6 +9,14 @@ export const NEEDS_END_DATE = ["Student visa", "Graduate visa", "Skilled Worker 
 // Same list as backend/utils/studyFields.js and ai-service/profile_context.py
 export const STUDY_LEVELS = ["Bachelor's", "Master's", "PhD", "Other"];
 export const LOOKING_FOR = ["Graduate job", "Internship", "Placement year", "Part-time"];
+export const WORK_MODES = [
+  { value: "onsite", label: "Office" },
+  { value: "hybrid", label: "Hybrid" },
+  { value: "remote", label: "Remote" },
+];
+export const WEEKLY_TARGETS = [3, 5, 10];
+// Suggestions only: any UK town can be typed
+export const CITY_IDEAS = ["London", "Manchester", "Birmingham", "Leeds", "Edinburgh", "Glasgow", "Bristol", "Cambridge", "Oxford", "Reading", "Liverpool", "Sheffield", "Newcastle", "Nottingham", "Cardiff", "Belfast"];
 
 // Wording that signals each role type in a posting's title or description.
 // "Part-time" is not here: the job search filters on it directly.

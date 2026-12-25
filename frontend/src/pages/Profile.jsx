@@ -3,7 +3,8 @@ import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { useCareerProfile } from "../hooks/useCareerProfile";
 import { useApplications, STATUSES } from "../hooks/useApplications";
-import { VISA_TYPES, NEEDS_END_DATE, LOOKING_FOR, STUDY_LEVELS } from "../constants/profileOptions";
+import AboutYouCard from "../components/profile/AboutYouCard";
+import JobPrefsCard from "../components/profile/JobPrefsCard";
 
 const CV_ENDPOINT = `${import.meta.env.VITE_API_URL}/api/cv/upload`;
 const GAP_ENDPOINT = `${import.meta.env.VITE_AI_URL}/skill-gap/analyse`;
@@ -659,116 +660,6 @@ function InterviewPrep({ apps, skills, targetRole, missing, flash, setPrep, init
 // ─────────────────────────────────────────────
 // YOUR DETAILS + YOUR DATA
 // ─────────────────────────────────────────────
-function DetailsCard({ profile, updateProfile, flash }) {
-  const [visaType, setVisaType] = useState(profile.visaType || "");
-  const [endDate, setEndDate] = useState(profile.visaEndDate ? profile.visaEndDate.slice(0, 10) : "");
-  const [lookingFor, setLookingFor] = useState(profile.lookingFor || []);
-  const savedStudy = {
-    studyLevel: profile.studyLevel || "",
-    course: profile.course || "",
-    university: profile.university || "",
-    courseEndDate: profile.courseEndDate ? profile.courseEndDate.slice(0, 10) : "",
-  };
-  const [study, setStudy] = useState(savedStudy);
-  const changeStudy = (field) => (e) => {
-    const { value } = e.target;
-    setStudy((prev) => ({ ...prev, [field]: value }));
-  };
-  const [saving, setSaving] = useState(false);
-
-  const dirty =
-    Object.keys(savedStudy).some((k) => study[k].trim() !== savedStudy[k]) ||
-    visaType !== (profile.visaType || "") ||
-    endDate !== (profile.visaEndDate ? profile.visaEndDate.slice(0, 10) : "") ||
-    lookingFor.join("|") !== (profile.lookingFor || []).join("|");
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      await updateProfile({
-        visaType: VISA_TYPES.some((v) => v.value === visaType) ? visaType : undefined,
-        visaEndDate: NEEDS_END_DATE.includes(visaType) ? endDate : "",
-        lookingFor,
-        ...study,
-      });
-      flash("success", "Details saved");
-    } catch (err) {
-      flash("error", err.response?.data?.message || "Could not save details");
-    }
-    setSaving(false);
-  };
-
-  const toggle = (v) => setLookingFor((p) => (p.includes(v) ? p.filter((x) => x !== v) : [...p, v]));
-  const legacy = visaType && !VISA_TYPES.some((v) => v.value === visaType);
-
-  return (
-    <div className="prof-block" id="prof-details">
-      <div className="prof-block-title">Your details</div>
-      <div className="prof-details">
-        <label className="prof-field">
-          <span>UK visa</span>
-          <select className="prof-select prof-select--wide" value={visaType} onChange={(e) => setVisaType(e.target.value)}>
-            <option value="">{legacy ? `${visaType} (please re-select)` : "Not set"}</option>
-            {VISA_TYPES.map((v) => (
-              <option key={v.value} value={v.value}>{v.value}</option>
-            ))}
-          </select>
-        </label>
-        {NEEDS_END_DATE.includes(visaType) && (
-          <label className="prof-field">
-            <span>Visa end date (optional)</span>
-            <input className="prof-input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-          </label>
-        )}
-        <div className="prof-study">
-          <label className="prof-field">
-            <span>Degree level</span>
-            <select className="prof-select prof-select--wide" value={study.studyLevel} onChange={changeStudy("studyLevel")}>
-              <option value="">Not set</option>
-              {STUDY_LEVELS.map((v) => (
-                <option key={v} value={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <label className="prof-field">
-            <span>Subject</span>
-            <input className="prof-input" value={study.course} onChange={changeStudy("course")} maxLength={100} placeholder="e.g. Computer Science" />
-          </label>
-          <label className="prof-field">
-            <span>University (never shared with the coach)</span>
-            <input className="prof-input" value={study.university} onChange={changeStudy("university")} maxLength={120} />
-          </label>
-          <label className="prof-field">
-            <span>Course end date</span>
-            <input className="prof-input" type="date" value={study.courseEndDate} onChange={changeStudy("courseEndDate")} />
-          </label>
-        </div>
-        <div className="prof-field">
-          <span>Looking for</span>
-          <div className="prof-tags">
-            {LOOKING_FOR.map((v) => (
-              <button
-                key={v}
-                type="button"
-                className={`prof-tag prof-tag--btn ${lookingFor.includes(v) ? "prof-tag--good" : ""}`}
-                aria-pressed={lookingFor.includes(v)}
-                onClick={() => toggle(v)}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <button className="prof-primary" onClick={save} disabled={!dirty || saving}>
-            {saving ? "Saving…" : "Save details"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // Everyone can take a copy of what we hold about them (UK data protection right of access)
 function ExportData({ token, flash }) {
   const [busy, setBusy] = useState(false);
@@ -822,12 +713,13 @@ function DeleteAccount({ token, onDeleted, flash }) {
   };
 
   return (
-    <div className="prof-block">
-      <div className="prof-block-title">Your data</div>
+    <section className="prof-card" aria-labelledby="prof-data-h">
+      <h2 className="prof-card-h" id="prof-data-h">Your data</h2>
       <p className="prof-hint prof-hint--left">
         We store your account details, skills, CV text, saved jobs and interview packs so Arivo can personalise itself.
         Deleting your account removes all of it permanently.
       </p>
+      <ExportData token={token} flash={flash} />
       {!open ? (
         <button className="prof-link-btn prof-danger" onClick={() => setOpen(true)}>Delete my account</button>
       ) : (
@@ -848,7 +740,7 @@ function DeleteAccount({ token, onDeleted, flash }) {
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -1039,6 +931,14 @@ export default function Profile({ onNavigate, initialTab }) {
       go: () => document.getElementById("prof-details")?.scrollIntoView({ block: "start" }),
     },
     {
+      id: "prefs",
+      done: (profile?.jobPrefs?.cities || []).length > 0,
+      title: "Choose where you'd like to work",
+      detail: (profile?.jobPrefs?.cities || []).join(", ") || "Until you pick a city, Arivo searches London",
+      action: (profile?.jobPrefs?.cities || []).length ? "Edit" : "Choose",
+      go: () => document.getElementById("prof-prefs")?.scrollIntoView({ block: "start" }),
+    },
+    {
       id: "evidence",
       done: cvSkills.length > 0 && withEvidence === cvSkills.length,
       title: "Back every skill with CV evidence",
@@ -1173,36 +1073,44 @@ export default function Profile({ onNavigate, initialTab }) {
 
       <div className="prof-content">
         {activeTab === "overview" && (
-          <div className="prof-panel">
-            <div className="prof-panel-title">Profile strength</div>
-            <div className="prof-bar-row">
-              <div className="prof-bar"><div className="prof-bar-fill" style={{ width: `${strength}%` }} /></div>
-              <span className="prof-bar-num">{strength}%</span>
-            </div>
-            {nextStep && (
-              <p className="prof-next">
-                Next: <strong>{nextStep.title}</strong>
-              </p>
-            )}
-            <div className="prof-checks">
-              {checks.map((c) => (
-                <div key={c.id} className={`prof-check ${c.done ? "is-done" : ""}`}>
-                  <span className="prof-check-dot">{c.done ? Ic.check(12) : null}</span>
-                  <div className="prof-check-body">
-                    <div className="prof-check-title">{c.title}</div>
-                    <div className="prof-check-detail">{c.detail}</div>
-                  </div>
-                  <button className="prof-link-btn" onClick={c.go}>{c.action}</button>
+          <div className="prof-stack">
+            <section className="prof-card" aria-labelledby="prof-next-h">
+              <div className="prof-next-row">
+                <div>
+                  <h2 className="prof-card-h" id="prof-next-h">
+                    {nextStep ? nextStep.title : "Your profile is complete"}
+                  </h2>
+                  <p className="prof-hint prof-hint--left">
+                    {nextStep ? nextStep.detail : "Keep your dates and skills up to date as things change."}
+                  </p>
                 </div>
-              ))}
-            </div>
-            {targetRole && (
-              <button className="prof-primary prof-primary--block" onClick={() => onNavigate && onNavigate("jobs")}>
-                Browse {targetRole} jobs
-              </button>
-            )}
-            <DetailsCard profile={profile} updateProfile={updateProfile} flash={flash} />
-            <ExportData token={token} flash={flash} />
+                {nextStep && (
+                  <button className="prof-primary" onClick={nextStep.go}>{nextStep.action}</button>
+                )}
+              </div>
+              <div className="prof-bar-row">
+                <div className="prof-bar"><div className="prof-bar-fill" style={{ width: `${strength}%` }} /></div>
+                <span className="prof-bar-num">{strength}%</span>
+              </div>
+              <details className="prof-steps">
+                <summary>All steps: {checks.filter((c) => c.done).length} of {checks.length} done</summary>
+                <div className="prof-checks">
+                  {checks.map((c) => (
+                    <div key={c.id} className={`prof-check ${c.done ? "is-done" : ""}`}>
+                      <span className="prof-check-dot">{c.done ? Ic.check(12) : null}</span>
+                      <div className="prof-check-body">
+                        <div className="prof-check-title">{c.title}</div>
+                        <div className="prof-check-detail">{c.detail}</div>
+                      </div>
+                      <button className="prof-link-btn" onClick={c.go}>{c.action}</button>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            </section>
+            <AboutYouCard profile={profile} updateProfile={updateProfile} flash={flash} />
+            {/* Remounts when the role is edited in the page header, so the two never disagree */}
+            <JobPrefsCard key={targetRole} profile={profile} updateProfile={updateProfile} flash={flash} />
             <DeleteAccount token={token} onDeleted={logout} flash={flash} />
           </div>
         )}
@@ -1925,9 +1833,6 @@ const CSS = `
 
 .prof-details { display: flex; flex-direction: column; gap: 16px; }
 .prof-primary, .prof-link-btn { font-family: inherit; }
-.prof-study { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
-.prof-study .prof-input, .prof-study .prof-select { width: 100%; box-sizing: border-box; }
-#prof-details { scroll-margin-top: 80px; }
 .prof-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--tx2); }
 .prof-tag--btn { border: 1px solid var(--c-line-2); cursor: pointer; background: transparent; color: var(--c-ink-2); font-family: inherit; }
 .prof-tag--btn:hover { border-color: var(--c-ink); color: var(--c-ink); }
@@ -2216,4 +2121,29 @@ const CSS = `
 .prof-tab:hover { color: var(--c-ink); background: none; }
 .prof-tab.is-active { background: none; color: var(--c-ink); font-weight: 600; border-bottom: none; }
 .prof-tab.is-active::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: var(--c-green); }
+
+/* OVERVIEW CARDS */
+.prof-stack { display: flex; flex-direction: column; gap: 20px; }
+.prof-card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--radius-lg); padding: clamp(18px, 3vw, 28px); display: flex; flex-direction: column; align-items: stretch; gap: 18px; scroll-margin-top: 76px; }
+.prof-card-h { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.5rem; line-height: 1.2; color: var(--c-ink); }
+.prof-card > .prof-primary { align-self: flex-start; }
+.prof-card .prof-export { margin-top: 0; }
+.prof-card .prof-link-btn { padding-left: 0; }
+.prof-card > .prof-danger { align-self: flex-start; }
+.prof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 18px; align-items: start; }
+.prof-grid .prof-input, .prof-grid .prof-select { width: 100%; box-sizing: border-box; }
+.prof-next-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.prof-next-row > div { flex: 1 1 260px; }
+.prof-next-row .prof-hint { margin: 4px 0 0; }
+.prof-steps summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--c-green); }
+.prof-steps .prof-checks { margin: 14px 0 0; }
+.prof-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 1px solid var(--c-line-2); border-radius: var(--radius); font-size: 13px; font-weight: 600; color: var(--c-ink); }
+.prof-pill button { width: 24px; height: 24px; border: 0; background: none; color: var(--c-ink-2); font-size: 16px; line-height: 1; cursor: pointer; }
+.prof-pill button:hover { color: var(--c-danger); }
+.prof-add { display: flex; gap: 8px; }
+.prof-add .prof-input { flex: 1; min-width: 0; }
+.prof-ticks { display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: var(--c-ink); }
+.prof-ticks label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.prof-ticks input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--c-green); flex-shrink: 0; }
+.prof-note { margin: 0; padding: 12px 14px; border-left: 3px solid var(--c-amber); background: var(--c-line); font-size: 13.5px; line-height: 1.5; color: var(--c-ink); }
 `;

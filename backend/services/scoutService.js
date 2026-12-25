@@ -12,6 +12,7 @@ const profileOf = (user) => ({
   role: user.targetRole || "",
   skills: (user.careerProfile?.skills || []).map((s) => s.name),
   visa_type: user.visaType || "",
+  location: user.jobPrefs?.cities?.[0] || "london",
   part_time: (user.lookingFor || []).length === 1 && user.lookingFor[0] === "Part-time",
 });
 

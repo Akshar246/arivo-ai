@@ -1,6 +1,6 @@
 """What the coach knows about the student who is asking.
 
-The app sends a small summary with each message: visa type and end date, target role, course, skills, skills
+The app sends a small summary with each message: visa type and end date, target roles, job preferences, course, skills, skills
 missing for that role, and how many applications they have at each stage. It never sends their name,
 email, university, CV text or the employers they applied to, and anything else in the request is dropped here,
 because this text goes to the language model provider. Keep the privacy policy
@@ -17,6 +17,7 @@ MODES = {"general", "visa", "interview", "localizer"}
 
 VISA_TYPES = {"Student visa", "Graduate visa", "Skilled Worker visa", "UK citizen / settled", "Other"}
 STUDY_LEVELS = {"Bachelor's", "Master's", "PhD", "Other"}
+WORK_MODES = {"onsite": "office", "hybrid": "hybrid", "remote": "remote"}
 SETTLED = "UK citizen / settled"
 STAGES = ("saved", "applied", "interview", "offer", "rejected")
 
@@ -63,6 +64,12 @@ def clean(raw):
         "level": raw.get("studyLevel") if raw.get("studyLevel") in tuple(STUDY_LEVELS) else "",
         "course": _text(raw.get("course"), 100),
         "course_end": _day(raw.get("courseEndDate")),
+        "other_roles": _names(raw.get("otherRoles"), 2),
+        "cities": _names(raw.get("cities"), 3),
+        "can_move": raw.get("canMove") is True,
+        "work_modes": [m for m in WORK_MODES if isinstance(raw.get("workModes"), list) and m in raw["workModes"]],
+        "start": _day(raw.get("startDate")),
+        "weekly_target": _count(raw.get("weeklyTarget")) if _count(raw.get("weeklyTarget")) <= 50 else 0,
         "skills": _names(raw.get("skills"), 40),
         "missing_skills": _names(raw.get("missingSkills"), 15),
         "applications": None,
@@ -169,6 +176,15 @@ def context(profile, today=None):
         lines.append(f"Target role: {profile['target_role']}")
     else:
         missing.append("target role")
+    if profile["other_roles"]:
+        lines.append(f"Also open to: {', '.join(profile['other_roles'])}")
+    if profile["cities"]:
+        move = ". Would move elsewhere in the UK" if profile["can_move"] else ""
+        lines.append(f"Preferred cities, favourite first: {', '.join(profile['cities'])}{move}")
+    if profile["work_modes"]:
+        lines.append(f"Would like to work: {' or '.join(WORK_MODES[m] for m in profile['work_modes'])}")
+    if profile["start"]:
+        lines.append(f"Earliest start: {profile['start'].strftime('%B %Y')}")
     if profile["skills"]:
         lines.append(f"Skills they have: {', '.join(profile['skills'])}")
     else:
@@ -240,9 +256,11 @@ def plan_context(profile, question):
         if a["followUpDue"]:
             steps.append(f"Week 1 starts with the {_n(a['followUpDue'], 'follow-up')} that {'is' if a['followUpDue'] == 1 else 'are'} due.")
     missing = (profile or {}).get("missing_skills") or []
+    target = (profile or {}).get("weekly_target")
+    pace = f"their own target is {target} a week" if target else "three a week suits most people"
     steps += [
         "Head each part 'Week 1', 'Week 2' and so on, and start with Week 1: where they stand is shown above your reply already.",
-        "Every single week must include sending applications, with a number (three a week suits most people).",
+        f"Every single week must include sending applications, with a number ({pace}).",
         f"Work on at most two skills in the whole plan, chosen from this list only: {', '.join(missing)}. Say in one line why those two."
         if missing else "Do not guess which skills they lack. Suggest the skill gap check in Profile in week 1.",
         "Give two or three actions a week, each something they can tick off.",
@@ -266,7 +284,8 @@ def standing(profile, today=None):
         bits.append(f"{time_left(end, today)[0]} left on your {visa}")
     a = profile["applications"]
     if a:
-        bits.append(f"{_n(a['sentLast7Days'], 'application')} sent in the last 7 days")
+        goal = f" (target {profile['weekly_target']})" if profile["weekly_target"] else ""
+        bits.append(f"{_n(a['sentLast7Days'], 'application')} sent in the last 7 days{goal}")
         bits.append(f"{_n(a['followUpDue'], 'follow-up')} due")
     return f"**Where you stand:** {', '.join(bits)}.\n\n" if bits else ""
 

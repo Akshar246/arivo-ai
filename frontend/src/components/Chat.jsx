@@ -326,6 +326,7 @@ const profileLines = (p, trackerFailed) => {
   const total = a ? a.saved + a.applied + a.interview + a.offer + a.rejected : 0;
   return [
     ["Target role", p.targetRole],
+    ["Cities", p.cities.join(", ")],
     ["Visa", [p.visaType, until].filter(Boolean).join(", ")],
     ["Course", [p.studyLevel, p.course].filter(Boolean).join(", ")],
     ["Skills", p.skills.length ? `${p.skills.length} saved` : ""],
@@ -726,7 +727,7 @@ export default function Chat() {
                       ))}
                     </dl>
                     <div className="ctx-desc">
-                      Not shared: your name, email, university, CV text or the
+                      It also gets your other job preferences. Not shared: your name, email, university, CV text or the
                       employers you applied to. You can change these details in your profile.
                     </div>
                   </>
