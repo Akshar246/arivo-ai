@@ -63,3 +63,34 @@ def test_salaries_from_listings_need_no_citation_but_old_rules_are_still_caught(
     assert kb.answer_problems("Example Bank pays £38,700 and wants 2 years of experience.", (), listings) == []
     assert kb.answer_problems("Example Bank pays £38,700.")  # no listings: an out-of-date threshold
     assert kb.answer_problems("The minimum salary is £26,200.", (), listings)
+
+
+# Real answers from the live coach on 23 Dec 2026, given to a student whose course ends in 2028
+RUSH = [
+    "use the next few weeks to lock in a Graduate visa before the 1 Jan 2027 deadline.",
+    "Secure the Graduate visa before 1 Jan 2027 \u2013 gather your CAS and submit the application now.",
+    "Because today is 23 Dec 2026, you can apply for a Graduate visa before 1\u202fJan\u202f2027 and receive the 2\u2011year route. "
+    "This gives you a safety net after you finish your degree.",
+    "Plan the Graduate\u2011visa application: submit before 31 Dec 2026.",
+]
+
+
+def test_rushing_a_graduate_visa_is_always_rejected():
+    for text in (RUSH[0], RUSH[1], RUSH[3]):
+        assert kb.harmful_advice(text), text
+        assert kb.answer_problems(text, (), "1. a job"), text
+    assert kb.harmful_advice("\n".join(RUSH)), "one mention of finishing must not excuse the rest"
+
+
+def test_correct_graduate_visa_answers_pass():
+    for text in (
+        "You can only apply for a Graduate visa once your course is complete. Applications on or after 1 January 2027 get 18 months [1].",
+        "Graduate visas are 2 years if you apply before 1 January 2027, but you must have completed your course first [2].",
+        "Your Graduate visa cannot be extended [3].",
+        "A Graduate visa lasts 18 months, or 2 years if you applied on or before 31 December 2026 [1].",
+    ):
+        assert not kb.harmful_advice(text), text
+
+
+def test_rules_say_when_a_graduate_visa_can_be_applied_for():
+    assert "Someone still studying cannot apply yet" in kb.rules_context()

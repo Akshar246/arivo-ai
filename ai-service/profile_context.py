@@ -115,6 +115,12 @@ def context(profile, today=None):
     else:
         if visa:
             lines.append(f"Visa: {visa}")
+            if visa == "Student visa":
+                lines.append(
+                    "They are on a Student visa, so treat them as still studying: they cannot apply for a Graduate visa "
+                    "until their course is complete and their university has told the Home Office. Never tell them to "
+                    "apply now or to rush before 1 January 2027"
+                )
         else:
             missing.append("visa type")
         if not end:
@@ -154,6 +160,7 @@ def context(profile, today=None):
         "- When the question is about their own situation, answer from these facts first, with the real dates and "
         "numbers, and leave job listings out unless they asked for jobs. Never ask for something listed above.\n"
         "- Use the time left exactly as given. Do not work it out again.\n"
+        "- Bring in only the facts this question needs. Do not add visa, skills or application advice nobody asked for.\n"
         "- When a question has nothing to do with these facts, just answer it. Do not recite the profile.\n"
         "- You cannot see which employers they applied to. If they ask about a particular application, say the "
         "names are under 'Your runway' on the home page and in their tracker, and never invent one.\n"

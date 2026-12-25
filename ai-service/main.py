@@ -777,7 +777,8 @@ def chat(request: ChatRequest, http_request: Request):
     # Dynamic Prompts based on User Module Selection
     system_prompts = {
         "general": """You are Arivo, an elite AI career coach for international students in the UK. 
-Be direct, confident, and highly strategic. Only mention vacancies that appear under JOB LISTINGS below: never make up a job, an employer or a link.""",
+Be direct, confident, and highly strategic. Only mention vacancies that appear under JOB LISTINGS below: never make up a job, an employer or a link.
+Answer the question that was asked, then stop. Keep it under 150 words unless they ask for a plan or for detail. Use short paragraphs or simple lists, never tables. Do not recommend a course, book or website by name unless it is given to you below.""",
         "localizer": """You are a top-tier UK tech recruiter and 'Prestige Translator'. 
 The user is providing their home-country experience. 
 Your job: 
@@ -807,6 +808,8 @@ Rewrite the text to be polite, confident, and direct—the standard for the UK m
     # What we know about this student, so they don't have to repeat it
     student = profile_context.clean(request.profile) if request.mode in profile_context.MODES else {}
     own_periods = profile_context.known_periods(student)
+    about_student = profile_context.context(student)
+    found_jobs, job_query, place = [], None, "london"
 
     # THE VISA INTERCEPTOR: Automatically check the DB if using the Visa mode
     if request.mode == "visa":
@@ -854,12 +857,15 @@ Message: {request.message}"""
         previous = next((m.content for m in reversed(history) if isinstance(m, HumanMessage)), None)
         job_query = coach_jobs.job_request(request.message, previous)
         if job_query:
+            if coach_jobs.only_jobs(job_query):
+                rules_block, about_student = "", ""  # nothing to pad a job list with
             place = coach_jobs.city(job_query)
             try:
                 docs = hybrid_job_search(
-                    job_query, k=40, location=place, default_role=student.get("target_role", "")
+                    job_query, k=150, location=place, default_role=student.get("target_role", "")
                 )
-                context_data = coach_jobs.listings_context([d.metadata for d in docs], place)
+                found_jobs = [d.metadata for d in docs]
+                context_data = coach_jobs.listings_context(found_jobs, place, job_query)
             except Exception as e:
                 print(f"Chat job search failed, answering without listings: {e}")
 
@@ -867,7 +873,7 @@ Message: {request.message}"""
     listings = context_data if "JOB LISTINGS (" in context_data else ""
 
     final_system_prompt = (
-        selected_prompt + rules_block + profile_context.context(student) + context_data
+        selected_prompt + rules_block + about_student + context_data
     )
 
     def generate(system_text):
@@ -887,15 +893,27 @@ Message: {request.message}"""
     try:
         response, used_model = generate(final_system_prompt)
         rules_check = "not_needed"
-        if rules_block:
-            problems = rules_kb.answer_problems(response, own_periods, listings)
+
+        def find_problems(text):
+            if rules_block or listings:
+                return rules_kb.answer_problems(text, own_periods, listings)
+            return rules_kb.harmful_advice(text)  # every answer, whatever the question was
+
+        problems = find_problems(response)
+        if rules_block or listings:
             rules_check = "passed"
-            if problems:
+        if problems:
+            print(f"Chat rules check failed ({used_model}): {problems}")
+            if listings and not rules_block:
+                # Only jobs were asked for, and we can list those ourselves without another request
+                response = coach_jobs.plain_answer(found_jobs, place, job_query)
+                used_model, rules_check = "none", "fallback"
+            else:
                 # One retry with the reasons spelled out, then fall back to the checked rules themselves
-                print(f"Chat rules check failed ({used_model}): {problems}")
-                response, used_model = generate(final_system_prompt + rules_kb.correction_note(problems))
+                extra = "" if rules_block else rules_kb.rules_context()
+                response, used_model = generate(final_system_prompt + extra + rules_kb.correction_note(problems))
                 rules_check = "regenerated"
-                if rules_kb.answer_problems(response, own_periods, listings):
+                if find_problems(response):
                     response, used_model, rules_check = rules_kb.safe_answer(), "none", "fallback"
     except RuntimeError as e:
         print(f"Chat unavailable: {e}")

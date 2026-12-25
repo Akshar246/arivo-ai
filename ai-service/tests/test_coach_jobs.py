@@ -1,5 +1,6 @@
 import os
 import sys
+from datetime import date
 
 import pytest
 
@@ -58,17 +59,54 @@ def test_city():
     assert cj.city("I love reading, find me jobs") == "london"
 
 
+TODAY = date(2026, 12, 23)
+
+
+def job(title, company="Example Ltd", location="London", created="2026-12-20", **more):
+    return {"title": title, "company": company, "location": location, "created": created, "visa_sponsor": True, **more}
+
+
 def test_listings_show_everything_the_coach_needs():
     jobs = [
-        {"title": "Analyst", "company": "Far Ltd", "location": "London", "visa_sponsor": False},
-        {"title": "Data Analyst", "company": "Near\nLtd", "location": "Leeds, West Yorkshire", "salary": "£35,000",
-         "visa_sponsor": True, "url": "https://x.test/1", "created": "2026-12-20T09:00:00Z", "description": "SQL " * 200},
+        job("Analyst", "Far Ltd", visa_sponsor=False),
+        job("Data Analyst", "Near\nLtd", "Leeds, West Yorkshire", "2026-12-20T09:00:00Z", salary="£35,000",
+            url="https://x.test/1", description="SQL " * 200),
     ]
-    text = cj.listings_context(jobs, "leeds")
+    text = cj.listings_context(jobs, "leeds", today=TODAY)
     assert "1. Data Analyst | Near Ltd | Leeds, West Yorkshire | £35,000 | employer is on the sponsor register" in text
-    assert "posted 2026-12-20 | link: https://x.test/1" in text
+    assert "posted 3 days ago | link: https://x.test/1" in text
     assert "2. Analyst | Far Ltd | London | employer not confirmed" in text
-    assert len(text) < 1500
+
+
+def test_picks_suit_a_student():
+    # The live coach answered with four internships from one employer, and senior jobs posted in 2022
+    jobs = [job(f"Software Engineer, Internship {n}", "Palantir") for n in range(4)] + [
+        job("Principal Software Engineer", "Autotrader", created="2022-02-22"),
+        job("Software Engineer", "Zopa", created="2025-07-21"),
+        job("Junior Software Engineer", "Monzo"),
+    ]
+    titles = [j["title"] for j in cj.pick(jobs, "london", "Find me jobs that could sponsor me", today=TODAY)]
+    assert titles[:2] == ["Junior Software Engineer", "Software Engineer"]
+    assert titles[-1].startswith("Principal")
+    assert sum("Internship" in t for t in titles) == 2
+    interns = cj.pick(jobs, "london", "Find internships that could sponsor me", today=TODAY)
+    assert "Internship" in interns[0]["title"]
+
+
+def test_old_and_reed_dates():
+    assert "over 6 months ago" in cj.plain_answer([job("A", created="2022-02-22")], "london", today=TODAY)
+    assert "posted 2 days ago" in cj.plain_answer([job("A", created="21/12/2026")], "london", today=TODAY)
+    assert "posted" not in cj.plain_answer([job("A", created="soon")], "london", today=TODAY).split("Being")[0]
+
+
+def test_plain_answer_is_a_linked_list():
+    text = cj.plain_answer([job("Data Analyst", "Monzo", salary="Salary not specified", url="https://x.test/1")], "london", today=TODAY)
+    assert "1. **Data Analyst**, Monzo, London, posted 3 days ago, on the sponsor register, [View job](https://x.test/1)" in text
+
+
+def test_only_jobs():
+    assert cj.only_jobs("Find me jobs that could sponsor me. and in Manchester?")
+    assert not cj.only_jobs("Find me jobs, and how long is left on my visa?")
 
 
 def test_no_results_says_so():

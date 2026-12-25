@@ -41,6 +41,14 @@ RULES = [
         "source": GRADUATE, "checked": CHECKED_ON,
     },
     {
+        "id": "graduate_when_to_apply",
+        "text": "You can only apply for a Graduate visa after you have successfully completed your course AND your university "
+                "has told the Home Office so. You must hold a Student visa and be in the UK. Someone still studying cannot "
+                "apply yet, so they cannot apply early to beat the 1 January 2027 change. You give the CAS number from "
+                "your Student visa; no new CAS is needed.",
+        "source": GRADUATE, "checked": "2026-12-23",
+    },
+    {
         "id": "graduate_no_extension",
         "text": "A Graduate visa cannot be extended. To stay longer you must switch to another route you qualify for, "
                 "such as Skilled Worker, before it expires. You must be in the UK when you apply for the Graduate visa.",
@@ -146,6 +154,32 @@ def find_stale_figures(text):
     return [f for f in STALE_FIGURES if f in t]
 
 
+# On 23 Dec 2026 the coach told a student halfway through a course to apply for a Graduate visa before
+# 1 January 2027. That application would be refused and the fee is at risk, so any answer that urges it
+# without saying the course must be finished first is rejected.
+_RUSH = re.compile(
+    r"\b(?:apply|application|submit|secure|lock in|get)\b[^.\n]{0,120}\b(?:before|by|until|on or before)\b[^.\n]{0,30}"
+    r"(?:1(?:st)? jan(?:uary)?|jan(?:uary)? 1(?:st)?|31(?:st)? dec(?:ember)?|dec(?:ember)? 31(?:st)?|(?:the )?(?:new year|cut.?off))",
+    re.I,
+)
+_COURSE_DONE = re.compile(r"\b(?:complet\w+|finish\w*)\b[^.\n]{0,60}\b(?:course|degree|studies|programme|msc|bsc|ma)\b"
+                          r"|\b(?:course|degree|studies|programme)\b[^.\n]{0,60}\b(?:complet\w+|finish\w*)\b", re.I)
+
+
+def harmful_advice(text):
+    """Advice that could cost a student their visa or their money. Checked on every coach answer."""
+    text = re.sub(r"[\u2010-\u2015\u202f\u00a0]", " ", text or "")
+    if not re.search(r"graduate\s+(?:visa|route)", text, re.I):
+        return []
+    # Line by line, so finishing the course mentioned elsewhere doesn't excuse it. "2 years if you applied
+    # by 31 December" states the rule rather than urging anyone, so lines with an "if" are fine.
+    lines = [ln for ln in text.split("\n") if _RUSH.search(ln)]
+    if any(not _COURSE_DONE.search(ln) and not re.search(r"\bif\b", ln, re.I) for ln in lines):
+        return ["tells the student to apply for a Graduate visa by a date without saying they must first have "
+                "completed their course and their university must have told the Home Office"]
+    return []
+
+
 def answer_problems(text, known_periods=(), listings=""):
     """Problems with a rules answer: stale figures, or figures and periods with no citation.
 
@@ -154,8 +188,9 @@ def answer_problems(text, known_periods=(), listings=""):
     so an answer that quotes jobs needs no citation, only no out-of-date figure of its own.
     """
     if listings:
-        return [f"states the out-of-date figure {f}" for f in find_stale_figures(text) if f not in _norm(listings)]
-    problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)]
+        stale = [f"states the out-of-date figure {f}" for f in find_stale_figures(text) if f not in _norm(listings)]
+        return stale + harmful_advice(text)
+    problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)] + harmful_advice(text)
     unsourced = text or ""
     for period in sorted(known_periods, key=len, reverse=True):
         unsourced = re.sub(rf"\b{re.escape(period)}\b", "", unsourced, flags=re.I)

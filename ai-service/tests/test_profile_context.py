@@ -74,3 +74,8 @@ def test_own_time_left_needs_no_source_but_rules_still_do():
     assert check("You have 13 months left and settlement takes 10 years.", known)
     assert check("You have 113 months left.", known)
     assert check("You have 13 months left. The minimum is £26,200 [3].", known)
+
+
+def test_student_visa_holders_are_not_told_to_apply_early():
+    assert "cannot apply for a Graduate visa until their course is complete" in ctx(visaType="Student visa")
+    assert "cannot apply for a Graduate visa" not in ctx()

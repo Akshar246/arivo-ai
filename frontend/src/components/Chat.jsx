@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { PF_CONTEXT_KEY, useCareerProfile } from "../hooks/useCareerProfile";
 import { useApplications } from "../hooks/useApplications";
 import { buildCoachProfile } from "../lib/coachProfile";
+import { parseBlocks, parseInline } from "../lib/coachText";
 
 // ─────────────────────────────────────────────────────────────
 // ARIVO CAREER ENGINE · The "Anti-ChatGPT" UI
@@ -241,67 +242,60 @@ const LOADING_PHRASES = [
 
 // ── Rich Text Parser ──────────────────────────────────────────
 function inline(text) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((p, i) => {
-    if (p.startsWith("**") && p.endsWith("**"))
+  return parseInline(text).map((part, i) => {
+    if (part.type === "bold")
       return (
         <strong key={i} className="rt-bold">
-          {p.slice(2, -2)}
+          {part.text}
         </strong>
       );
-    if (p.startsWith("`") && p.endsWith("`"))
+    if (part.type === "code")
       return (
         <code key={i} className="rt-code">
-          {p.slice(1, -1)}
+          {part.text}
         </code>
       );
-    return p;
+    if (part.type === "link")
+      return (
+        <a key={i} href={part.href} target="_blank" rel="noopener noreferrer">
+          {part.text}
+        </a>
+      );
+    return part.text;
   });
 }
-function parseBlocks(text) {
-  const lines = (text || "").split("\n");
-  const blocks = [];
-  let list = null;
-  const flush = () => {
-    if (list) {
-      blocks.push(list);
-      list = null;
-    }
-  };
-  for (const raw of lines) {
-    const t = raw.replace(/\s+$/, "");
-    if (/^#{1,6}\s+/.test(t)) {
-      flush();
-      blocks.push({ type: "h", text: t.replace(/^#{1,6}\s+/, "") });
-      continue;
-    }
-    const isUl = /^\s*[-*]\s+/.test(t);
-    const isOl = /^\s*\d+\.\s+/.test(t);
-    if (isUl || isOl) {
-      const kind = isUl ? "ul" : "ol";
-      if (!list || list.type !== kind) {
-        flush();
-        list = { type: kind, items: [] };
-      }
-      list.items.push(t.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""));
-      continue;
-    }
-    flush();
-    if (t.trim() !== "") blocks.push({ type: "p", text: t });
-  }
-  flush();
-  return blocks;
-}
 function RichText({ text }) {
-  const blocks = parseBlocks(text);
   return (
     <div className="rt-container">
-      {blocks.map((b, i) => {
+      {parseBlocks(text).map((b, i) => {
         if (b.type === "h") return <h4 key={i}>{inline(b.text)}</h4>;
         if (b.type === "p") return <p key={i}>{inline(b.text)}</p>;
+        if (b.type === "table")
+          return (
+            <div key={i} className="rt-table" tabIndex={0} role="region" aria-label="Table">
+              <table>
+                <thead>
+                  <tr>
+                    {b.head.map((c, j) => (
+                      <th key={j}>{inline(c)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {b.rows.map((row, r) => (
+                    <tr key={r}>
+                      {row.map((c, j) => (
+                        <td key={j}>{inline(c)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
         const Tag = b.type;
         return (
-          <Tag key={i}>
+          <Tag key={i} start={b.start}>
             {b.items.map((it, j) => (
               <li key={j}>{inline(it)}</li>
             ))}
@@ -311,6 +305,10 @@ function RichText({ text }) {
     </div>
   );
 }
+
+// The coach remembers a conversation by this id, so a new id is what makes it forget
+const newConversationId = () =>
+  crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 // The career profile is also cached in localStorage, so a question asked before it has
 // loaded (the backend can take a while to wake up) still gets the main details
@@ -368,6 +366,13 @@ export default function Chat() {
     return history;
   });
 
+  const [conversationId, setConversationId] = useState(
+    () => readLS("arivo_chat_session", null) || newConversationId(),
+  );
+  useEffect(() => {
+    writeLS("arivo_chat_session", conversationId);
+  }, [conversationId]);
+
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingText, setLoadingText] = useState(LOADING_PHRASES[0]);
@@ -422,7 +427,7 @@ export default function Chat() {
     try {
       const res = await axios.post(`${AI_URL}/chat`, {
         message: text,
-        session_id: currentUser?.id || "default",
+        session_id: conversationId,
         mode: activeMode,
         // The tone check only rewrites the text it is given
         profile: activeMode === "tone" ? null : coachProfileRef.current,
@@ -630,6 +635,7 @@ export default function Chat() {
               <button
                 className="btn-clear-chat"
                 onClick={() => {
+                  setConversationId(newConversationId());
                   setMessages([
                     {
                       role: "arivo",
@@ -823,7 +829,12 @@ const styles = `
 .rt-container h4 {margin:16px 0 8px;font-size:14px;font-weight:700;color:var(--c-ink);}
 .rt-container h4:first-child {margin-top:0;}
 .rt-container ul, .rt-container ol {margin:0 0 12px;padding-left:20px;}
-.rt-container li {margin-bottom:6px;}
+.rt-container li {margin-bottom:6px;overflow-wrap:anywhere;}
+.rt-container a {color:var(--c-green);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+.rt-table {margin:0 0 12px;overflow-x:auto;}
+.rt-table table {border-collapse:collapse;min-width:100%;font-size:13px;}
+.rt-table th, .rt-table td {padding:8px 12px 8px 0;border-bottom:1px solid var(--border);text-align:left;vertical-align:top;}
+.rt-table th {font-weight:700;white-space:nowrap;}
 .rt-bold {font-weight:700;color:var(--c-ink);}
 .rt-code {font-family:ui-monospace, Menlo, monospace;font-size:12px;padding:2px 6px;background:rgba(var(--c-green-rgb),0.15);border-radius:4px;color:var(--c-ink-2);}
 
