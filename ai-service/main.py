@@ -26,6 +26,7 @@ import profile_context
 import scout
 import coach_jobs
 import coach_modes
+import coach_router
 import search_terms
 import security
 import sponsor_match
@@ -775,6 +776,9 @@ def chat(request: ChatRequest, http_request: Request):
     if len(history) > 40:
         del history[:-40]
 
+    # Students rarely switch tabs, so the message decides when it clearly belongs to another mode
+    request.mode = coach_router.route(request.mode, request.message)
+
     # Dynamic Prompts based on User Module Selection
     system_prompts = {
         "general": """You are Arivo, an elite AI career coach for international students in the UK. 
@@ -803,6 +807,7 @@ Rewrite the text to be polite, confident, and direct—the standard for the UK m
     # What we know about this student, so they don't have to repeat it
     student = profile_context.clean(request.profile) if request.mode in profile_context.MODES else {}
     own_periods = profile_context.known_periods(student)
+    visa_held = student.get("visa_type", "")
     about_student = profile_context.context(student)
     plan_rules = profile_context.plan_context(student, request.message) if request.mode == "general" else ""
 
@@ -899,8 +904,8 @@ Message: {request.message}"""
 
         def find_problems(text):
             if rules_block or listings:
-                return rules_kb.answer_problems(text, own_periods, listings)
-            return rules_kb.harmful_advice(text)  # every answer, whatever the question was
+                return rules_kb.answer_problems(text, own_periods, listings, visa_held)
+            return rules_kb.harmful_advice(text, visa_held)  # every answer, whatever the question was
 
         # Checks with their own repair: no dumping visa rules on a CV rewrite or a plan
         repair = coach_modes.problems(request.mode, response, said) if check_figures else []
@@ -928,6 +933,8 @@ Message: {request.message}"""
                 rules_check = "regenerated"
                 if find_problems(response):
                     own_answer = profile_context.visa_time_answer(student, request.message)
+                    if request.mode == "interview":
+                        own_answer = coach_modes.sponsorship_answer(student, request.message)
                     response = own_answer or rules_kb.safe_answer(request.message)
                     used_model, rules_check = "none", "fallback"
     except RuntimeError as e:
@@ -951,6 +958,7 @@ Message: {request.message}"""
         "session_id": request.session_id,
         "model": used_model,
         "rules_check": rules_check,
+        "mode": request.mode,
         "profile_used": bool(student),
         "searched_jobs": bool(listings),
     }

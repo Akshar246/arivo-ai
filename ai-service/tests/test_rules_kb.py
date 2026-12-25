@@ -103,3 +103,13 @@ def test_correct_graduate_visa_answers_pass():
 
 def test_rules_say_when_a_graduate_visa_can_be_applied_for():
     assert "Someone still studying cannot apply yet" in kb.rules_context()
+
+
+def test_student_visa_holders_cannot_start_work_freely():
+    # Written by the live coach on 25 Dec 2026 as an interview answer
+    bad = "I am currently on a UK Student visa, which is valid until 31 July 2028, so I can start working immediately."
+    assert kb.harmful_advice(bad, "Student visa")
+    assert not kb.harmful_advice(bad.replace("Student", "Graduate"), "Graduate visa")
+    good = "I'm on a Student visa, so I can work now up to 20 hours a week in term time."
+    assert not kb.harmful_advice(good, "Student visa")
+    assert "cannot fill a permanent full-time" in kb.rules_context()

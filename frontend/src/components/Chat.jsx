@@ -198,7 +198,7 @@ const COACH_MODES = [
     desc: "Present overseas experience for UK employers.",
     status: "beta",
     suggestions: [
-      "Translate my CGPA to the UK degree scale",
+      "How do I show my CGPA on a UK CV?",
       "Rewrite this bullet point for UK recruiters",
     ],
   },
@@ -434,7 +434,13 @@ export default function Chat() {
       });
       setMessages((prev) => [
         ...prev,
-        { role: "arivo", text: res.data.response, time: now() },
+        {
+          role: "arivo",
+          text: res.data.response,
+          time: now(),
+          // Set when the coach answered in a better-fitting mode than the one selected
+          via: res.data.mode && res.data.mode !== activeMode ? res.data.mode : undefined,
+        },
       ]);
     } catch (e) {
       console.warn("API Error:", e);
@@ -570,6 +576,11 @@ export default function Chat() {
                       </span>
                       {msg.time && (
                         <span className="meta-time">{msg.time}</span>
+                      )}
+                      {msg.via && (
+                        <span className="meta-time">
+                          Answered in {COACH_MODES.find((m) => m.id === msg.via)?.name}
+                        </span>
                       )}
                     </div>
 

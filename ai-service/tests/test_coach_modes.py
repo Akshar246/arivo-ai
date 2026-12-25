@@ -60,3 +60,15 @@ def test_clean_up_never_leaves_an_invented_figure():
 def test_interview_advice_can_count():
     assert cm.problems("interview", "Pick 2 projects and speak for 90 seconds.", "help") == []
     assert cm.problems("interview", "Say you cut costs by 30%.", "help")
+
+
+def test_sponsorship_answer_is_true_for_their_visa():
+    import profile_context as pc
+    import rules_kb
+    q = "How should I answer the sponsorship question?"
+    student = pc.clean({"visaType": "Student visa", "visaEndDate": "2028-07-31"})
+    text = cm.sponsorship_answer(student, q)
+    assert "Student visa until 31 July 2028" in text and "part-time in term" in text
+    assert not rules_kb.harmful_advice(text, "Student visa")
+    assert "without sponsorship" in cm.sponsorship_answer(pc.clean({"visaType": "Graduate visa"}), q)
+    assert cm.sponsorship_answer(student, "Tell me about teamwork") == "" and cm.sponsorship_answer({}, q) == ""

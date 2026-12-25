@@ -50,6 +50,14 @@ RULES = [
         "source": GRADUATE, "also": GRADUATE + "/documents-youll-need-to-apply", "checked": "2026-12-25",
     },
     {
+        "id": "student_work",
+        "text": "On a Student visa for a full-time degree at a UK university, work is usually limited to 20 hours a week in "
+                "term time, and full-time work is allowed outside term time. A student cannot fill a permanent full-time "
+                "vacancy unless they have applied to switch to a Skilled Worker or Graduate visa. The exact conditions are "
+                "on the student's eVisa.",
+        "source": "https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-student", "checked": "2026-12-25",
+    },
+    {
         "id": "graduate_no_extension",
         "text": "A Graduate visa cannot be extended. To stay longer you must switch to another route you qualify for, "
                 "such as Skilled Worker, before it expires. You must be in the UK when you apply for the Graduate visa.",
@@ -170,8 +178,18 @@ _COURSE_DONE = re.compile(r"\b(?:complet\w+|finish\w*)\b[^.\n]{0,60}\b(?:course|
                           r"|\b(?:course|degree|studies|programme)\b[^.\n]{0,60}\b(?:complet\w+|finish\w*)\b", re.I)
 
 
-def harmful_advice(text):
+# On 25 Dec 2026 the coach wrote "I am on a Student visa, so I can start working immediately" as an interview answer
+_FREE_TO_WORK = re.compile(
+    r"\b(?:can|could|able to|allowed to|eligible to|free to)\s+(?:\w+\s+)?(?:start|begin|work|join)\b[^.\n]{0,50}"
+    r"\b(?:immediately|right away|straight ?away|now|full.?time|without restrictions?)\b|\bfull right to work\b", re.I)
+_WORK_LIMITS = re.compile(r"\b20 hours|part.?time|term.?time|holidays|vacations?|permanent full.?time", re.I)
+
+
+def harmful_advice(text, visa=""):
     """Advice that could cost a student their visa or their money. Checked on every coach answer."""
+    if visa == "Student visa" and _FREE_TO_WORK.search(_norm(text)) and not _WORK_LIMITS.search(_norm(text)):
+        return ["says a Student visa holder can start work freely, when they are limited to 20 hours a week in term time "
+                "and cannot take a permanent full-time job on it"]
     text = re.sub(r"[\u2010-\u2015\u202f\u00a0]", " ", text or "")
     if not re.search(r"graduate\s+(?:visa|route)", text, re.I):
         return []
@@ -184,7 +202,7 @@ def harmful_advice(text):
     return []
 
 
-def answer_problems(text, known_periods=(), listings=""):
+def answer_problems(text, known_periods=(), listings="", visa=""):
     """Problems with a rules answer: stale figures, or figures and periods with no citation.
 
     known_periods are the student's own ("13 months" left on their visa), which no rule can source.
@@ -193,8 +211,8 @@ def answer_problems(text, known_periods=(), listings=""):
     """
     if listings:
         stale = [f"states the out-of-date figure {f}" for f in find_stale_figures(text) if f not in _norm(listings)]
-        return stale + harmful_advice(text)
-    problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)] + harmful_advice(text)
+        return stale + harmful_advice(text, visa)
+    problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)] + harmful_advice(text, visa)
     unsourced = _norm(text)
     for period in sorted(known_periods, key=len, reverse=True):
         # "1 year and 7 months" may also be written "1 year, 7 months" or "1 year 7 months"
@@ -217,6 +235,7 @@ def correction_note(problems):
 
 # Which rules a question is about, for the fallback answer
 _TOPICS = (
+    (re.compile(r"\b(?:hours|part.?time|while (?:i )?study\w*|student visa)\b", re.I), ("student_work",)),
     (re.compile(r"graduate (?:visa|route)|after (?:my |i )?(?:degree|course|graduat\w+|studies)", re.I),
      ("graduate_length", "graduate_when_to_apply", "graduate_no_extension")),
     (re.compile(r"salar\w+|threshold|going rate|new entrant|paid|£", re.I),

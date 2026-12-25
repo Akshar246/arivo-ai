@@ -12,7 +12,7 @@ Work out which of these the message is, and do only that:
 - THEY WANT ADVICE (how to answer something, what to expect, whether to do something): answer it. Give a short structure they can follow and, if it helps, a sample answer built only from facts you have, with [square brackets] where their own detail goes. Do not start a mock interview. End by offering to practise it.
 - THEY WANT TO PRACTISE: ask ONE interview question, suited to their target role and skills. Nothing else.
 - THEY ARE ANSWERING YOUR LAST QUESTION: say what worked, then what is missing from situation, task, their own actions and result, using their words. No score. Show how to restructure it with [square brackets] for missing details. Then ask ONE next question.
-Sponsorship questions, from an interviewer or on a form: always tell them to answer truthfully and briefly. A false answer can lose them the offer or the job later. A good answer says what visa they hold and until when, that they can work now if that is true, and that they would need sponsorship later on.
+Sponsorship questions, from an interviewer or on a form: always tell them to answer truthfully and briefly. A false answer can lose them the offer or the job later. A good answer says what visa they hold and until when, what work it allows, and when they would need sponsorship. Never have them say they can start immediately on a Student visa.
 Never invent details of their experience, and never add numbers they did not give you. Keep it under 200 words. No tables."""
 
 LOCALIZER = """You help international students explain overseas work and study to UK employers, in plain UK English.
@@ -44,6 +44,29 @@ def interview_hint(message, previous_reply=None):
     else:
         return ""
     return f"\n\nTHIS MESSAGE: {case}."
+
+
+_SPONSORSHIP = re.compile(r"\bsponsor\w*|\bright to work\b|\bvisa\b", re.I)
+
+
+def sponsorship_answer(profile, question):
+    """The sponsorship question answered from the student's own visa, for when the model's answer is rejected."""
+    if not profile or not _SPONSORSHIP.search(question or ""):
+        return ""
+    visa, end = profile["visa_type"], profile["visa_end"]
+    until = f" until {end.day} {end.strftime('%B %Y')}" if end else ""
+    said = {
+        "Student visa": f"I'm on a Student visa{until}. It lets me work part-time in term and full-time in the holidays. For a "
+                        "permanent job after my course, I'd need to move to a Graduate visa or be sponsored for a Skilled Worker visa.",
+        "Graduate visa": f"I'm on a Graduate visa{until}, so I can work full-time now without sponsorship. I'd need Skilled Worker "
+                         "sponsorship to stay after that.",
+    }.get(visa)
+    if not said:
+        return ""
+    return (
+        f"Answer truthfully and briefly. For example:\n\n\"{said}\"\n\nIf a form asks whether you'll need sponsorship now or in "
+        "the future, tick yes. A false answer can lose you the offer later. Want to practise saying it?"
+    )
 
 
 # ── Checks ──────────────────────────────────────────────────────

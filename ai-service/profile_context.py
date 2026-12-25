@@ -123,6 +123,11 @@ def context(profile, today=None):
                     "apply now or to rush before 1 January 2027. Do not offer them the 2-year length: it will be 18 months, "
                     "or 3 years after a PhD"
                 )
+                lines.append(
+                    "Work on a Student visa: usually up to 20 hours a week in term time and full-time outside it. They cannot "
+                    "start a permanent full-time job on it, so never say or write that they can start work immediately. After "
+                    "the course they would need a Graduate visa, or a Skilled Worker visa with sponsorship"
+                )
         else:
             missing.append("visa type")
         if not end:
@@ -176,12 +181,16 @@ _VISA_TIME = re.compile(
 _ABOUT_TIME = re.compile(r"\b(?:left|remain\w*|expir\w*|ends?|run\w* out|valid|last)\b", re.I)
 
 
+def asks_visa_time(question):
+    return bool(_VISA_TIME.search(question or "") and _ABOUT_TIME.search(question))
+
+
 def visa_time_answer(profile, question, today=None):
     """ "How long do I have left on my visa?" answered from their own date, for when the model's answer is rejected."""
     end = (profile or {}).get("visa_end")
     if not end or profile["visa_type"] == SETTLED:
         return ""
-    if not (_VISA_TIME.search(question or "") and _ABOUT_TIME.search(question)):
+    if not asks_visa_time(question):
         return ""
     today = today or date.today()
     visa = profile["visa_type"] if profile["visa_type"] in VISA_TYPES - {"Other"} else "visa"
