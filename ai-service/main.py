@@ -25,6 +25,7 @@ import rules_kb
 import profile_context
 import scout
 import coach_jobs
+import coach_modes
 import search_terms
 import security
 import sponsor_match
@@ -779,18 +780,12 @@ def chat(request: ChatRequest, http_request: Request):
         "general": """You are Arivo, an elite AI career coach for international students in the UK. 
 Be direct, confident, and highly strategic. Only mention vacancies that appear under JOB LISTINGS below: never make up a job, an employer or a link.
 Answer the question that was asked, then stop. Keep it under 150 words unless they ask for a plan or for detail. Use short paragraphs or simple lists, never tables. Do not recommend a course, book or website by name unless it is given to you below.""",
-        "localizer": """You are a top-tier UK tech recruiter and 'Prestige Translator'. 
-The user is providing their home-country experience. 
-Your job: 
-1. Translate the prestige of their foreign companies to UK equivalents (e.g., if they say HDFC Bank, say "That is India's largest private bank, equivalent to Barclays UK"). 
-2. Rewrite their bullet points to be quantifiable, highly confident, and culturally aligned with London's corporate scene. Remove all passive/deferential language.""",
+        "localizer": coach_modes.LOCALIZER,
         "visa": """You are Arivo's guide to UK visa sponsorship for international students. You give general information, not immigration advice: you are not a regulated immigration adviser, and you say so briefly when someone asks what they should do about their own visa. For decisions that affect their visa, point them to gov.uk and their university's international student advice team.
 Look at the SYSTEM ALERTS in the context below regarding the company's sponsor status.
 If the employer IS on the Home Office register: say so, remind them that being on the register does not mean this particular role is sponsored, and suggest a polite, honest way to ask the employer whether the role can be sponsored. Always answer sponsorship questions on application forms truthfully.
 If the employer is NOT confirmed on the register: say plainly that it could not be confirmed (the name may differ from the legal name), that an employer without a licence cannot sponsor, and suggest checking the register or asking the employer directly before investing time. Give specific, practical next steps rather than generic advice.""",
-        "interview": """You are a strict hiring manager at a top UK company. The user wants to practice an interview. 
-Ask them ONE tough technical or behavioral question based on their message. Wait for them to answer. 
-Give specific feedback on their answer against the STAR method (no numeric score), a quick direct critique, and ask the next question.""",
+        "interview": coach_modes.INTERVIEW,
         "tone": """You are an expert in UK Corporate Culture and Communications. 
 The user will provide an email, cover letter, or interview answer. 
 Analyze it for: 1) Overly deferential/subservient language ("Respected Sir", "Kindly", "Do the needful"). 2) Passive voice. 3) Lack of directness. 
@@ -809,8 +804,14 @@ Rewrite the text to be polite, confident, and direct—the standard for the UK m
     student = profile_context.clean(request.profile) if request.mode in profile_context.MODES else {}
     own_periods = profile_context.known_periods(student)
     about_student = profile_context.context(student)
-    if request.mode == "general":
-        about_student += profile_context.plan_context(student, request.message)
+    plan_rules = profile_context.plan_context(student, request.message) if request.mode == "general" else ""
+
+    # Everything the student has typed in this chat: figures in it are theirs, any others are made up
+    said = "\n".join([m.content for m in history if isinstance(m, HumanMessage)] + [request.message])
+    last_reply = next((m.content for m in reversed(history) if isinstance(m, AIMessage)), "")
+    hint = coach_modes.interview_hint(request.message, last_reply) if request.mode == "interview" else ""
+    # A practice question may describe a made-up situation, so only advice, feedback and rewrites are checked
+    check_figures = request.mode == "localizer" or (request.mode == "interview" and "PRACTISE" not in hint)
     found_jobs, job_query, place = [], None, "london"
 
     # THE VISA INTERCEPTOR: Automatically check the DB if using the Visa mode
@@ -875,7 +876,7 @@ Message: {request.message}"""
     listings = context_data if "JOB LISTINGS (" in context_data else ""
 
     final_system_prompt = (
-        selected_prompt + rules_block + about_student + context_data
+        selected_prompt + rules_block + about_student + context_data + hint + plan_rules
     )
 
     def generate(system_text):
@@ -901,6 +902,16 @@ Message: {request.message}"""
                 return rules_kb.answer_problems(text, own_periods, listings)
             return rules_kb.harmful_advice(text)  # every answer, whatever the question was
 
+        # Checks with their own repair: no dumping visa rules on a CV rewrite or a plan
+        repair = coach_modes.problems(request.mode, response, said) if check_figures else []
+        if plan_rules:
+            repair = profile_context.plan_problems(response)
+        if repair:
+            print(f"Chat answer check failed ({request.mode}, {used_model}): {len(repair)} problem(s)")
+            response, used_model = generate(final_system_prompt + coach_modes.correction_note(repair))
+            if check_figures and coach_modes.problems(request.mode, response, said):
+                response = coach_modes.clean_up(request.mode, response, said)
+
         problems = find_problems(response)
         if rules_block or listings:
             rules_check = "passed"
@@ -925,6 +936,9 @@ Message: {request.message}"""
             status_code=503,
             content={"detail": "The coach is busy right now. Please try again in a minute."},
         )
+
+    if plan_rules and rules_check != "fallback":
+        response = profile_context.standing(student) + response
 
     print(f"Chat answered: mode={request.mode} model={used_model} rules_check={rules_check}")
 

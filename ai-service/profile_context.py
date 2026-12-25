@@ -203,15 +203,44 @@ def plan_context(profile, question):
     steps = []
     a = (profile or {}).get("applications")
     if a:
-        steps.append("Open with one sentence on where they stand: time left on their visa, applications sent in the last 7 days and follow-ups due.")
         if a["followUpDue"]:
             steps.append(f"Week 1 starts with the {_n(a['followUpDue'], 'follow-up')} that {'is' if a['followUpDue'] == 1 else 'are'} due.")
+    missing = (profile or {}).get("missing_skills") or []
     steps += [
-        "Put applications in every week, with a number, not only at the end.",
-        "Pick at most two of their missing skills for the whole period and say why those two. Nobody learns six in a month.",
+        "Head each part 'Week 1', 'Week 2' and so on, and start with Week 1: where they stand is shown above your reply already.",
+        "Every single week must include sending applications, with a number (three a week suits most people).",
+        f"Work on at most two skills in the whole plan, chosen from this list only: {', '.join(missing)}. Say in one line why those two."
+        if missing else "Do not guess which skills they lack. Suggest the skill gap check in Profile in week 1.",
         "Give two or three actions a week, each something they can tick off.",
         "Never suggest putting a skill on their CV before they have built something with it.",
         "Do not name courses, videos, books or websites: you cannot check they exist. Say what to learn instead.",
+        "Do not claim to know what most employers want or miss.",
         "Keep it under 220 words.",
     ]
     return "\n\nHOW TO WRITE THIS PLAN:\n- " + "\n- ".join(steps)
+
+
+def standing(profile, today=None):
+    """One line above a plan with the student's real numbers, written here so it is always there and always right."""
+    if not profile:
+        return ""
+    today = today or date.today()
+    bits = []
+    end = profile["visa_end"]
+    if end and end >= today and profile["visa_type"] != SETTLED:
+        visa = profile["visa_type"] if profile["visa_type"] not in ("", "Other") else "visa"
+        bits.append(f"{time_left(end, today)[0]} left on your {visa}")
+    a = profile["applications"]
+    if a:
+        bits.append(f"{_n(a['sentLast7Days'], 'application')} sent in the last 7 days")
+        bits.append(f"{_n(a['followUpDue'], 'follow-up')} due")
+    return f"**Where you stand:** {', '.join(bits)}.\n\n" if bits else ""
+
+
+def plan_problems(text):
+    """Weeks with no applications in them: the mistake the live coach made on 25 Dec 2026."""
+    weeks = re.split(r"(?i)\bweek\s*\d+\b", text or "")[1:]
+    if len(weeks) < 2:
+        return []
+    empty = [i for i, w in enumerate(weeks, 1) if not re.search(r"\b(?:appl(?:y|ied|ying)|applications?)\b", w, re.I)]
+    return [f"has no applications to send in week {', '.join(map(str, empty))}"] if empty else []

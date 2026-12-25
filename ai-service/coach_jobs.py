@@ -78,6 +78,8 @@ def city(text, default="london"):
 _MORE_THAN_JOBS = re.compile(r"\b(?:my visa|how|what|why|when|should|plan|skills?|explain|settle\w*|salary threshold)\b", re.I)
 
 _SENIOR = re.compile(r"\b(?:senior|sr|principal|staff|lead|head|director|manager|vp|chief|architect)\b", re.I)
+_ENTRY = re.compile(r"\b(?:graduates?|new grad|grad|junior|jr|entry.level|trainee|associate|early careers?)\b", re.I)
+_MID = re.compile(r"\b(?:II|III|IV|mid.level|experienced)\b")
 _INTERN = re.compile(r"\b(?:intern(?:ship)?s?|placements?|summer|year in industry)\b", re.I)
 STALE_DAYS = 180
 
@@ -113,7 +115,8 @@ def pick(jobs, place, request="", limit=6, today=None):
     today = today or date.today()
     wants_senior = bool(_SENIOR.search(request))
     # Asking about sponsorship means a job to stay for, so internships go last unless they asked for one
-    interns_last = bool(re.search(r"sponsor", request, re.I)) and not _INTERN.search(request)
+    wants_intern = bool(_INTERN.search(request))
+    interns_last = bool(re.search(r"sponsor", request, re.I)) and not wants_intern
 
     def rank(job):
         title = str(job.get("title") or "")
@@ -121,8 +124,10 @@ def pick(jobs, place, request="", limit=6, today=None):
         return (
             place not in str(job.get("location", "")).lower(),
             not wants_senior and bool(_SENIOR.search(title)),
-            interns_last and bool(_INTERN.search(title)),
+            (interns_last and bool(_INTERN.search(title))) or (wants_intern and not _INTERN.search(title)),
             age is not None and age > STALE_DAYS,
+            # Graduate and junior roles first, then plain titles, then "Engineer II"
+            0 if wants_senior or _ENTRY.search(title) else 2 if _MID.search(title) else 1,
         )
 
     chosen, per_employer = [], {}

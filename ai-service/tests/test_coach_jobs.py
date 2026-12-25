@@ -111,3 +111,8 @@ def test_only_jobs():
 
 def test_no_results_says_so():
     assert "found nothing" in cj.listings_context([], "leeds")
+
+
+def test_graduate_roles_come_first():
+    jobs = [job("Software Engineer II", "A"), job("Software Engineer", "B"), job("Software Engineer - New Grad (2027 Start)", "C")]
+    assert [j["company"] for j in cj.pick(jobs, "london", "Find me jobs", today=TODAY)] == ["C", "B", "A"]

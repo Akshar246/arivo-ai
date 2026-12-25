@@ -94,6 +94,20 @@ def test_visa_time_answer():
 
 def test_plan_is_built_on_their_numbers():
     text = pc.plan_context(pc.clean(PRIYA), "Make me a plan for the next 4 weeks")
-    assert "2 follow-ups that are due" in text and "at most two" in text and "Do not name courses" in text
+    assert "2 follow-ups that are due" in text and "at most two" in text and "Do not name courses" in text and "Power BI, dbt" in text
     assert pc.plan_context(pc.clean(PRIYA), "How long is left on my visa?") == ""
     assert "follow-up" not in pc.plan_context({}, "Make me a plan")
+
+
+def test_standing_line():
+    assert pc.standing(pc.clean(PRIYA), TODAY) == (
+        "**Where you stand:** about 13 months left on your Graduate visa, 1 application sent in the last 7 days, 2 follow-ups due.\n\n"
+    )
+    assert pc.standing({}) == ""
+
+
+def test_plan_needs_applications_every_week():
+    good = "Week 1\n- Send 3 applications\nWeek 2\n- Apply to 3 roles"
+    assert pc.plan_problems(good) == []
+    assert "week 1, 3" in pc.plan_problems("Week 1 learn Docker. Week 2 apply to 3 roles. Week 3 network.")[0]
+    assert pc.plan_problems("no weeks here") == []
