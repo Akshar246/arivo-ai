@@ -39,6 +39,10 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
+    studyLevel: { type: String, default: "" }, // values in utils/studyFields.js
+
+    courseEndDate: { type: Date, default: null },
+
     targetRole: {
       type: String,
       default: "", // e.g. "ML Engineer", "Data Scientist"

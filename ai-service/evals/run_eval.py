@@ -54,6 +54,7 @@ def persona_profile(p):
     counts = {s: sum(a["status"] == s for a in apps) for s in ("saved", "applied", "interview", "offer", "rejected")}
     return {
         "targetRole": p["target_role"], "visaType": p["visa_type"], "visaEndDate": p["visa_end_date"],
+        "studyLevel": p.get("study_level", ""), "course": p.get("course", ""), "courseEndDate": p.get("course_end_date"),
         "skills": p["cv_skills"], "missingSkills": p["skill_gap_for_role"],
         "applications": {**counts, "sentLast7Days": sum(d <= 7 for d in sent), "followUpDue": sum(d >= 10 for d in sent)},
     }

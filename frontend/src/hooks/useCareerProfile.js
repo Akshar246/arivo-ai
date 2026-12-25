@@ -15,6 +15,9 @@ const cacheContext = (p) => {
         skills: (p.skills || []).map((s) => s.name),
         visaType: p.visaType || "",
         visaEndDate: p.visaEndDate || null,
+        studyLevel: p.studyLevel || "",
+        course: p.course || "",
+        courseEndDate: p.courseEndDate || null,
         lookingFor: p.lookingFor || [],
       }),
     );

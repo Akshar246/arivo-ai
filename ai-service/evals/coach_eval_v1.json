@@ -19,6 +19,9 @@
     "target_role": "Data Analyst",
     "visa_type": "Graduate visa",
     "visa_end_date": "2028-02-01",
+    "study_level": "Master's",
+    "course": "Data Science",
+    "course_end_date": "2026-07-31",
     "cv_skills": [
       "Python",
       "SQL",

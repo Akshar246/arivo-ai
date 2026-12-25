@@ -111,3 +111,25 @@ def test_plan_needs_applications_every_week():
     assert pc.plan_problems(good) == []
     assert "week 1, 3" in pc.plan_problems("Week 1 learn Docker. Week 2 apply to 3 roles. Week 3 network.")[0]
     assert pc.plan_problems("no weeks here") == []
+
+
+STUDENT = {"visaType": "Student visa", "visaEndDate": "2028-07-31", "studyLevel": "Master's", "course": "Artificial Intelligence",
+           "courseEndDate": "2028-02-28", "university": "Example University"}
+
+
+def test_course_details():
+    text = pc.context(pc.clean(STUDENT), TODAY)
+    assert "Master's degree in Artificial Intelligence" in text and "ends in February 2028, about 14 months" in text
+    assert "it will be 18 months" in text and "Example University" not in text and "28 February" not in text
+    assert "14 months" in pc.known_periods(pc.clean(STUDENT), TODAY)
+    assert "it will be 3 years" in pc.context(pc.clean({**STUDENT, "studyLevel": "PhD"}), TODAY)
+    assert "course end date" in pc.context(pc.clean({"visaType": "Student visa"}), TODAY).split("Not filled in")[1]
+
+
+def test_finished_course():
+    text = pc.context(pc.clean({**STUDENT, "courseEndDate": "2026-09-30"}), TODAY)
+    assert "The course ended in September 2026" in text and "may be able to apply" in text and "still studying" not in text
+
+
+def test_bad_course_details_are_dropped():
+    assert pc.context(pc.clean({"studyLevel": ["PhD"], "courseEndDate": "soon", "course": None}), TODAY) == ""

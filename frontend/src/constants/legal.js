@@ -1,6 +1,6 @@
 // Contact address and dates shown on the privacy policy and terms.
 export const CONTACT_EMAIL = "aksharchanchlani7006@gmail.com";
-export const LEGAL_UPDATED = "23 December 2026";
+export const LEGAL_UPDATED = "25 December 2026";
 
 // Plain-English text for each page. Every statement is about something the app really does:
 // check it against the code whenever a feature changes what is stored or who receives it.
@@ -14,7 +14,7 @@ export const LEGAL = {
         h: "What we keep",
         items: [
           "Your account: your name, your email address, and your password. The password is stored as a one-way hash, so nobody, including me, can read it.",
-          "Details you choose to give: your visa type and end date, your target role and what you are looking for.",
+          "Details you choose to give: your visa type and end date, your degree level, course, university and course end date, your target role and what you are looking for.",
           "Your CV, if you upload it: we keep the text we read from it (up to 20,000 characters) and the skills found. The PDF file itself is deleted as soon as it has been read.",
           "What you create in the app: the jobs in your tracker with your notes, saved interview packs, your latest CV check result, skill gap results, and the roles the Sponsorship Scout picked for you.",
           "Feedback you send from the app: your message, which screen you were on, an optional rating, and your email only if you tick the box saying I may reply.",
@@ -36,7 +36,7 @@ export const LEGAL = {
         items: [
           "Vercel hosts the website. Render runs the backend. Hugging Face runs the AI service. MongoDB Atlas stores the database.",
           "Groq's language model receives the text needed to answer you: parts of your CV, job descriptions and what you type in the coach or interview practice, to produce a reply.",
-          "When you message the coach, a short summary of your profile goes with it so the answer fits you: your visa type and end date, target role, skills, the skills you are missing for that role, and how many applications you have at each stage. Your name, email address, CV text and the employers you applied to are not part of that summary. The UK tone check does not get it.",
+          "When you message the coach, a short summary of your profile goes with it so the answer fits you: your visa type and end date, degree level, course and the month it ends, target role, skills, the skills you are missing for that role, and how many applications you have at each stage. Your name, email address, university, CV text and the employers you applied to are not part of that summary. The UK tone check does not get it.",
           "Reed and Adzuna receive job search words such as a role and a place. They do not receive your name or account.",
           "Google sends our emails. They go out through a Gmail account, so your email address and the message pass through Google.",
         ],
@@ -62,7 +62,7 @@ export const LEGAL = {
       },
       {
         h: "Cookies and browser storage",
-        body: "We do not use tracking cookies. The site keeps a few things in your browser so it works: your sign-in, your light or dark choice, a copy of your target role, skills and visa details, your coach conversation, the CV and job text you last checked, your weekly target and reminders, your recent searches and the jobs you saved. They stay on your device and, apart from the light or dark choice, are removed when you sign out or clear your browser data.",
+        body: "We do not use tracking cookies. The site keeps a few things in your browser so it works: your sign-in, your light or dark choice, a copy of your target role, skills, course and visa details, your coach conversation, the CV and job text you last checked, your weekly target and reminders, your recent searches and the jobs you saved. They stay on your device and, apart from the light or dark choice, are removed when you sign out or clear your browser data.",
       },
       {
         h: "Security",

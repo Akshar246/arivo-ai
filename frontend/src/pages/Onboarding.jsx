@@ -1,7 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
-import { VISA_TYPES, NEEDS_END_DATE, LOOKING_FOR } from "../constants/profileOptions";
+import { VISA_TYPES, NEEDS_END_DATE, LOOKING_FOR, STUDY_LEVELS } from "../constants/profileOptions";
 
 const API = `${import.meta.env.VITE_API_URL}/api/profile`;
 
@@ -12,6 +12,9 @@ export default function Onboarding({ onDone }) {
   const [step, setStep] = useState(0);
   const [visaType, setVisaType] = useState("");
   const [visaEndDate, setVisaEndDate] = useState("");
+  const [studyLevel, setStudyLevel] = useState("");
+  const [course, setCourse] = useState("");
+  const [courseEndDate, setCourseEndDate] = useState("");
   const [targetRole, setTargetRole] = useState("");
   const [lookingFor, setLookingFor] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -26,6 +29,9 @@ export default function Onboarding({ onDone }) {
         {
           visaType,
           visaEndDate: NEEDS_END_DATE.includes(visaType) ? visaEndDate : "",
+          studyLevel,
+          course: course.trim(),
+          courseEndDate,
           targetRole: targetRole.trim(),
           lookingFor,
           onboarded: true,
@@ -70,6 +76,41 @@ export default function Onboarding({ onDone }) {
               <input type="date" value={visaEndDate} onChange={(e) => setVisaEndDate(e.target.value)} />
             </label>
           )}
+        </>
+      ),
+    },
+    {
+      title: "What are you studying?",
+      why: "Your course end date decides when you could apply for a Graduate visa and what work you can do now. If you've finished, give your last course.",
+      canNext: true, // optional
+      body: (
+        <>
+          <div className="ob-chips ob-chips--first" role="group" aria-label="Degree level">
+            {STUDY_LEVELS.map((v) => (
+              <button
+                key={v}
+                type="button"
+                className={`ob-chip ${studyLevel === v ? "is-on" : ""}`}
+                aria-pressed={studyLevel === v}
+                onClick={() => setStudyLevel(studyLevel === v ? "" : v)}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <label className="ob-field">
+            <span>Subject (optional)</span>
+            <input
+              value={course}
+              onChange={(e) => setCourse(e.target.value)}
+              placeholder="e.g. Computer Science"
+              maxLength={100}
+            />
+          </label>
+          <label className="ob-field">
+            <span>Course end date (optional)</span>
+            <input type="date" value={courseEndDate} onChange={(e) => setCourseEndDate(e.target.value)} />
+          </label>
         </>
       ),
     },
@@ -134,7 +175,7 @@ export default function Onboarding({ onDone }) {
           </div>
         </div>
 
-        <p className="ob-hello">Welcome{currentUser?.name ? `, ${currentUser.name.split(" ")[0]}` : ""}. Three quick questions.</p>
+        <p className="ob-hello">Welcome{currentUser?.name ? `, ${currentUser.name.split(" ")[0]}` : ""}. Four quick questions.</p>
         <h1 className="ob-title">{cur.title}</h1>
         <p className="ob-why">{cur.why}</p>
 
@@ -190,7 +231,9 @@ const CSS = `
 .ob-field input:focus, .ob-input:focus { outline: none; border-color: var(--c-green); box-shadow: 0 0 0 3px var(--c-green-soft); }
 .ob-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .ob-chip { background: var(--c-surface); border: 1px solid var(--c-line-2); border-radius: 999px; padding: 7px 14px; font: 500 0.8rem var(--font-body); color: var(--c-ink-2); cursor: pointer; transition: border-color var(--t) var(--ease), color var(--t) var(--ease); }
-.ob-chip:hover { border-color: var(--c-green); color: var(--c-ink); }
+.ob-chip.is-on { background: var(--c-green); border-color: var(--c-green); color: var(--c-on-green); }
+.ob-chips--first { margin-top: 0; }
+.ob-chip:not(.is-on):hover { border-color: var(--c-green); color: var(--c-ink); }
 .ob-error { margin-top: 16px; font-size: 0.85rem; color: var(--c-danger); background: var(--c-danger-soft); border: 1px solid var(--c-danger-line); border-radius: var(--radius); padding: 10px 14px; }
 .ob-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 30px; }
 .ob-primary { background: var(--c-green); border: none; color: var(--c-on-green); font: 600 0.95rem var(--font-body); padding: 12px 28px; border-radius: var(--radius); cursor: pointer; transition: background var(--t) var(--ease); }

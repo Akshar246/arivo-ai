@@ -6,6 +6,8 @@ export const VISA_TYPES = [
   { value: "Other", hint: "Something else" },
 ];
 export const NEEDS_END_DATE = ["Student visa", "Graduate visa", "Skilled Worker visa"];
+// Same list as backend/utils/studyFields.js and ai-service/profile_context.py
+export const STUDY_LEVELS = ["Bachelor's", "Master's", "PhD", "Other"];
 export const LOOKING_FOR = ["Graduate job", "Internship", "Placement year", "Part-time"];
 
 // Wording that signals each role type in a posting's title or description.

@@ -1,6 +1,6 @@
 // The short profile summary that goes to the coach with each message.
 // It is passed on to the language model provider, so it must never hold the student's name, email,
-// CV text or the employers they applied to. ai-service/profile_context.py drops anything not listed
+// CV text, university or the employers they applied to. ai-service/profile_context.py drops anything not listed
 // here, and the privacy policy (constants/legal.js) describes it: change all three together.
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -18,6 +18,9 @@ export function buildCoachProfile(profile, apps, now = Date.now()) {
     targetRole: profile.targetRole || "",
     visaType: profile.visaType || "",
     visaEndDate: profile.visaEndDate || null,
+    studyLevel: profile.studyLevel || "",
+    course: profile.course || "",
+    courseEndDate: profile.courseEndDate || null,
     skills: (profile.skills || []).map((s) => (typeof s === "string" ? s : s.name)),
     // A comparison made for a different role would mislead the coach
     missingSkills: profile.gap && same(profile.gapRole, profile.targetRole) ? profile.gap.missing_required || [] : [],

@@ -1,8 +1,8 @@
 """What the coach knows about the student who is asking.
 
-The app sends a small summary with each message: visa type and end date, target role, skills, skills
+The app sends a small summary with each message: visa type and end date, target role, course, skills, skills
 missing for that role, and how many applications they have at each stage. It never sends their name,
-email, CV text or the employers they applied to, and anything else in the request is dropped here,
+email, university, CV text or the employers they applied to, and anything else in the request is dropped here,
 because this text goes to the language model provider. Keep the privacy policy
 (frontend/src/constants/legal.js) in step with this file.
 
@@ -16,6 +16,7 @@ from datetime import date
 MODES = {"general", "visa", "interview", "localizer"}
 
 VISA_TYPES = {"Student visa", "Graduate visa", "Skilled Worker visa", "UK citizen / settled", "Other"}
+STUDY_LEVELS = {"Bachelor's", "Master's", "PhD", "Other"}
 SETTLED = "UK citizen / settled"
 STAGES = ("saved", "applied", "interview", "offer", "rejected")
 
@@ -59,6 +60,9 @@ def clean(raw):
         "target_role": _text(raw.get("targetRole"), 100),
         "visa_type": visa if visa in VISA_TYPES else "",
         "visa_end": _day(raw.get("visaEndDate")),
+        "level": raw.get("studyLevel") if raw.get("studyLevel") in tuple(STUDY_LEVELS) else "",
+        "course": _text(raw.get("course"), 100),
+        "course_end": _day(raw.get("courseEndDate")),
         "skills": _names(raw.get("skills"), 40),
         "missing_skills": _names(raw.get("missingSkills"), 15),
         "applications": None,
@@ -97,10 +101,10 @@ def time_left(end, today):
 def known_periods(profile, today=None):
     """Time periods that come from the student's own dates, so the rules check needs no source for them."""
     today = today or date.today()
-    end = profile.get("visa_end")
-    if not end or end < today or profile.get("visa_type") == SETTLED:
-        return []
-    return time_left(end, today)[1]
+    dates = [profile.get("course_end")]
+    if profile.get("visa_type") != SETTLED:
+        dates.append(profile.get("visa_end"))
+    return [way for d in dates if d and d >= today for way in time_left(d, today)[1]]
 
 
 def context(profile, today=None):
@@ -117,11 +121,18 @@ def context(profile, today=None):
         if visa:
             lines.append(f"Visa: {visa}")
             if visa == "Student visa":
+                length = "3 years" if profile["level"] == "PhD" else "18 months"
+                if not profile["level"]:
+                    length += ", or 3 years after a PhD"
+                finished = profile["course_end"] and profile["course_end"] < today
                 lines.append(
-                    "They are on a Student visa, so treat them as still studying: they cannot apply for a Graduate visa "
+                    f"Their course end date has passed, so they may be able to apply for a Graduate visa ({length}) once their "
+                    "university has told the Home Office they completed it. Suggest asking the university whether it has"
+                    if finished else
+                    "They are on a Student visa and still studying: they cannot apply for a Graduate visa "
                     "until their course is complete and their university has told the Home Office. Never tell them to "
-                    "apply now or to rush before 1 January 2027. Do not offer them the 2-year length: it will be 18 months, "
-                    "or 3 years after a PhD"
+                    "apply now or to rush before 1 January 2027. Do not offer them the 2-year length: "
+                    f"it will be {length}"
                 )
                 lines.append(
                     "Work on a Student visa: usually up to 20 hours a week in term time and full-time outside it. They cannot "
@@ -140,6 +151,19 @@ def context(profile, today=None):
             )
         else:
             lines.append(f"Visa end date: {_long(end)}, {time_left(end, today)[0]} from today")
+
+    course_end = profile["course_end"]
+    studied = " in ".join(x for x in (f"{profile['level']} degree" if profile["level"] not in ("", "Other") else "", profile["course"]) if x)
+    if studied:
+        lines.append(f"Course: {studied}")
+    if course_end:
+        month = course_end.strftime("%B %Y")
+        if course_end >= today:
+            lines.append(f"They are still studying. The course ends in {month}, {time_left(course_end, today)[0]} from today")
+        else:
+            lines.append(f"The course ended in {month}")
+    elif visa == "Student visa":
+        missing.append("course end date")
 
     if profile["target_role"]:
         lines.append(f"Target role: {profile['target_role']}")

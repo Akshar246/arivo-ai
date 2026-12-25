@@ -3,7 +3,7 @@ import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { useCareerProfile } from "../hooks/useCareerProfile";
 import { useApplications, STATUSES } from "../hooks/useApplications";
-import { VISA_TYPES, NEEDS_END_DATE, LOOKING_FOR } from "../constants/profileOptions";
+import { VISA_TYPES, NEEDS_END_DATE, LOOKING_FOR, STUDY_LEVELS } from "../constants/profileOptions";
 
 const CV_ENDPOINT = `${import.meta.env.VITE_API_URL}/api/cv/upload`;
 const GAP_ENDPOINT = `${import.meta.env.VITE_AI_URL}/skill-gap/analyse`;
@@ -663,9 +663,21 @@ function DetailsCard({ profile, updateProfile, flash }) {
   const [visaType, setVisaType] = useState(profile.visaType || "");
   const [endDate, setEndDate] = useState(profile.visaEndDate ? profile.visaEndDate.slice(0, 10) : "");
   const [lookingFor, setLookingFor] = useState(profile.lookingFor || []);
+  const savedStudy = {
+    studyLevel: profile.studyLevel || "",
+    course: profile.course || "",
+    university: profile.university || "",
+    courseEndDate: profile.courseEndDate ? profile.courseEndDate.slice(0, 10) : "",
+  };
+  const [study, setStudy] = useState(savedStudy);
+  const changeStudy = (field) => (e) => {
+    const { value } = e.target;
+    setStudy((prev) => ({ ...prev, [field]: value }));
+  };
   const [saving, setSaving] = useState(false);
 
   const dirty =
+    Object.keys(savedStudy).some((k) => study[k].trim() !== savedStudy[k]) ||
     visaType !== (profile.visaType || "") ||
     endDate !== (profile.visaEndDate ? profile.visaEndDate.slice(0, 10) : "") ||
     lookingFor.join("|") !== (profile.lookingFor || []).join("|");
@@ -677,6 +689,7 @@ function DetailsCard({ profile, updateProfile, flash }) {
         visaType: VISA_TYPES.some((v) => v.value === visaType) ? visaType : undefined,
         visaEndDate: NEEDS_END_DATE.includes(visaType) ? endDate : "",
         lookingFor,
+        ...study,
       });
       flash("success", "Details saved");
     } catch (err) {
@@ -689,7 +702,7 @@ function DetailsCard({ profile, updateProfile, flash }) {
   const legacy = visaType && !VISA_TYPES.some((v) => v.value === visaType);
 
   return (
-    <div className="prof-block">
+    <div className="prof-block" id="prof-details">
       <div className="prof-block-title">Your details</div>
       <div className="prof-details">
         <label className="prof-field">
@@ -707,6 +720,29 @@ function DetailsCard({ profile, updateProfile, flash }) {
             <input className="prof-input" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </label>
         )}
+        <div className="prof-study">
+          <label className="prof-field">
+            <span>Degree level</span>
+            <select className="prof-select prof-select--wide" value={study.studyLevel} onChange={changeStudy("studyLevel")}>
+              <option value="">Not set</option>
+              {STUDY_LEVELS.map((v) => (
+                <option key={v} value={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label className="prof-field">
+            <span>Subject</span>
+            <input className="prof-input" value={study.course} onChange={changeStudy("course")} maxLength={100} placeholder="e.g. Computer Science" />
+          </label>
+          <label className="prof-field">
+            <span>University (never shared with the coach)</span>
+            <input className="prof-input" value={study.university} onChange={changeStudy("university")} maxLength={120} />
+          </label>
+          <label className="prof-field">
+            <span>Course end date</span>
+            <input className="prof-input" type="date" value={study.courseEndDate} onChange={changeStudy("courseEndDate")} />
+          </label>
+        </div>
         <div className="prof-field">
           <span>Looking for</span>
           <div className="prof-tags">
@@ -991,6 +1027,16 @@ export default function Profile({ onNavigate, initialTab }) {
         setRoleDraft(targetRole);
         setEditingRole(true);
       },
+    },
+    {
+      id: "course",
+      done: !!profile?.studyLevel && !!profile?.courseEndDate,
+      title: "Add your course",
+      detail: profile?.studyLevel
+        ? [profile.studyLevel, profile.course].filter(Boolean).join(", ") + (profile.courseEndDate ? "" : ". Add when it ends")
+        : "Your end date decides when you could apply for a Graduate visa",
+      action: profile?.studyLevel ? "Edit" : "Add",
+      go: () => document.getElementById("prof-details")?.scrollIntoView({ block: "start" }),
     },
     {
       id: "evidence",
@@ -1878,6 +1924,10 @@ const CSS = `
 .prof-ask { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--tx2); }
 
 .prof-details { display: flex; flex-direction: column; gap: 16px; }
+.prof-primary, .prof-link-btn { font-family: inherit; }
+.prof-study { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.prof-study .prof-input, .prof-study .prof-select { width: 100%; box-sizing: border-box; }
+#prof-details { scroll-margin-top: 80px; }
 .prof-field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--tx2); }
 .prof-tag--btn { border: 1px solid var(--c-line-2); cursor: pointer; background: transparent; color: var(--c-ink-2); font-family: inherit; }
 .prof-tag--btn:hover { border-color: var(--c-ink); color: var(--c-ink); }

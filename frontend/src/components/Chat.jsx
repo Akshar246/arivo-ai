@@ -327,6 +327,7 @@ const profileLines = (p, trackerFailed) => {
   return [
     ["Target role", p.targetRole],
     ["Visa", [p.visaType, until].filter(Boolean).join(", ")],
+    ["Course", [p.studyLevel, p.course].filter(Boolean).join(", ")],
     ["Skills", p.skills.length ? `${p.skills.length} saved` : ""],
     ["Tracker", a ? `${total} ${total === 1 ? "job" : "jobs"} (numbers only)` : trackerFailed ? "Couldn't load" : "Loading"],
   ];
@@ -725,8 +726,8 @@ export default function Chat() {
                       ))}
                     </dl>
                     <div className="ctx-desc">
-                      Not shared: your name, email, CV text or the employers you
-                      applied to. You can change these details in your profile.
+                      Not shared: your name, email, university, CV text or the
+                      employers you applied to. You can change these details in your profile.
                     </div>
                   </>
                 )}
