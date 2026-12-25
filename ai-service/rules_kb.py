@@ -59,7 +59,7 @@ RULES = [
     },
     {
         "id": "graduate_no_extension",
-        "text": "A Graduate visa cannot be extended. To stay longer you must switch to another route you qualify for, "
+        "text": "A Graduate visa needs no employer or sponsor: you apply for it yourself. It cannot be extended. To stay longer you must switch to another route you qualify for, "
                 "such as Skilled Worker, before it expires. You must be in the UK when you apply for the Graduate visa.",
         "source": GRADUATE, "checked": CHECKED_ON,
     },
@@ -185,8 +185,20 @@ _FREE_TO_WORK = re.compile(
 _WORK_LIMITS = re.compile(r"\b20 hours|part.?time|term.?time|holidays|vacations?|permanent full.?time", re.I)
 
 
+# Also 25 Dec 2026: "I would need sponsorship for a Graduate visa". No employer sponsors one, and saying so
+# makes a student look harder to hire than they are.
+_SPONSORED_GRADUATE = re.compile(
+    r"\bsponsor(?:ship|ed|s)?\s+(?:me\s+|you\s+)?(?:for|on|under|to get|through)\s+(?:an?|the|my|your)\s+graduate\s+(?:visa|route)"
+    r"|\bgraduate\s+(?:visa|route)\s+sponsorship", re.I)
+_NOT_SPONSORED = re.compile(r"\b(?:no|not|don't|doesn't|won't|wouldn't|never|without)\b", re.I)
+
+
 def harmful_advice(text, visa=""):
     """Advice that could cost a student their visa or their money. Checked on every coach answer."""
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", _norm(text).replace("\u2019", "'")):
+        if _SPONSORED_GRADUATE.search(sentence) and not _NOT_SPONSORED.search(sentence):
+            return ["says a Graduate visa needs sponsorship. It does not: the student applies for it themselves, and only a "
+                    "Skilled Worker visa needs an employer to sponsor them"]
     if visa == "Student visa" and _FREE_TO_WORK.search(_norm(text)) and not _WORK_LIMITS.search(_norm(text)):
         return ["says a Student visa holder can start work freely, when they are limited to 20 hours a week in term time "
                 "and cannot take a permanent full-time job on it"]

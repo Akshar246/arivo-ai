@@ -113,3 +113,12 @@ def test_student_visa_holders_cannot_start_work_freely():
     good = "I'm on a Student visa, so I can work now up to 20 hours a week in term time."
     assert not kb.harmful_advice(good, "Student visa")
     assert "cannot fill a permanent full-time" in kb.rules_context()
+
+
+def test_a_graduate_visa_is_never_described_as_sponsored():
+    # Written by the live coach on 25 Dec 2026
+    bad = "At that point I would need sponsorship for a Graduate visa (or a Skilled\u2011Worker visa) to continue."
+    assert kb.harmful_advice(bad, "Student visa")
+    for good in ("You don't need sponsorship for a Graduate visa.", "Can I get sponsorship while on a Graduate visa? Yes.",
+                 "I could apply for a Graduate visa, then I'd need Skilled Worker sponsorship."):
+        assert not kb.harmful_advice(good, "Student visa"), good

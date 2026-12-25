@@ -126,7 +126,8 @@ def context(profile, today=None):
                 lines.append(
                     "Work on a Student visa: usually up to 20 hours a week in term time and full-time outside it. They cannot "
                     "start a permanent full-time job on it, so never say or write that they can start work immediately. After "
-                    "the course they would need a Graduate visa, or a Skilled Worker visa with sponsorship"
+                    "the course they could apply for a Graduate visa themselves, which needs no sponsor, or a Skilled Worker visa, "
+                    "which does"
                 )
         else:
             missing.append("visa type")
