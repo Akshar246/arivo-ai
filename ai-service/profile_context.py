@@ -9,6 +9,7 @@ because this text goes to the language model provider. Keep the privacy policy
 Dates and time left are worked out here, not by the model, which is unreliable at date arithmetic.
 """
 
+import re
 from datetime import date
 
 # The tone check only rewrites the text it is given, so it gets no profile
@@ -119,7 +120,8 @@ def context(profile, today=None):
                 lines.append(
                     "They are on a Student visa, so treat them as still studying: they cannot apply for a Graduate visa "
                     "until their course is complete and their university has told the Home Office. Never tell them to "
-                    "apply now or to rush before 1 January 2027"
+                    "apply now or to rush before 1 January 2027. Do not offer them the 2-year length: it will be 18 months, "
+                    "or 3 years after a PhD"
                 )
         else:
             missing.append("visa type")
@@ -166,3 +168,50 @@ def context(profile, today=None):
         "names are under 'Your runway' on the home page and in their tracker, and never invent one.\n"
         "- Never state a skill, application or date that is not listed here."
     )
+
+
+_VISA_TIME = re.compile(
+    r"\b(?:how (?:long|much time|many (?:days|weeks|months|years))|when)\b[^.?!]*\bmy (?:\w+ ){0,2}visa\b", re.I
+)
+_ABOUT_TIME = re.compile(r"\b(?:left|remain\w*|expir\w*|ends?|run\w* out|valid|last)\b", re.I)
+
+
+def visa_time_answer(profile, question, today=None):
+    """ "How long do I have left on my visa?" answered from their own date, for when the model's answer is rejected."""
+    end = (profile or {}).get("visa_end")
+    if not end or profile["visa_type"] == SETTLED:
+        return ""
+    if not (_VISA_TIME.search(question or "") and _ABOUT_TIME.search(question)):
+        return ""
+    today = today or date.today()
+    visa = profile["visa_type"] if profile["visa_type"] in VISA_TYPES - {"Other"} else "visa"
+    if end < today:
+        return f"The end date in your profile for your {visa} is {_long(end)}, which has passed. If that's out of date, update it in Profile."
+    return (
+        f"Your {visa} ends on {_long(end)}, {time_left(end, today)[0]} from today. "
+        "That uses the date in your profile, so check it matches your eVisa."
+    )
+
+
+_PLAN = re.compile(r"\b(?:plan|schedule|roadmap|timetable)\b", re.I)
+
+
+def plan_context(profile, question):
+    """Extra instructions when they ask for a plan, so it is built on their numbers and not on generic advice."""
+    if not _PLAN.search(question or ""):
+        return ""
+    steps = []
+    a = (profile or {}).get("applications")
+    if a:
+        steps.append("Open with one sentence on where they stand: time left on their visa, applications sent in the last 7 days and follow-ups due.")
+        if a["followUpDue"]:
+            steps.append(f"Week 1 starts with the {_n(a['followUpDue'], 'follow-up')} that {'is' if a['followUpDue'] == 1 else 'are'} due.")
+    steps += [
+        "Put applications in every week, with a number, not only at the end.",
+        "Pick at most two of their missing skills for the whole period and say why those two. Nobody learns six in a month.",
+        "Give two or three actions a week, each something they can tick off.",
+        "Never suggest putting a skill on their CV before they have built something with it.",
+        "Do not name courses, videos, books or websites: you cannot check they exist. Say what to learn instead.",
+        "Keep it under 220 words.",
+    ]
+    return "\n\nHOW TO WRITE THIS PLAN:\n- " + "\n- ".join(steps)

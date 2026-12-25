@@ -79,3 +79,21 @@ def test_own_time_left_needs_no_source_but_rules_still_do():
 def test_student_visa_holders_are_not_told_to_apply_early():
     assert "cannot apply for a Graduate visa until their course is complete" in ctx(visaType="Student visa")
     assert "cannot apply for a Graduate visa" not in ctx()
+
+
+def test_visa_time_answer():
+    student = pc.clean({"visaType": "Student visa", "visaEndDate": "2028-07-31"})
+    day = date(2026, 12, 25)
+    for q in ("How long do I have left on my visa?", "When does my student visa expire?"):
+        assert pc.visa_time_answer(student, q, day).startswith("Your Student visa ends on 31 July 2028, about 19 months from today.")
+    for q in ("How long is a Graduate visa?", "When should I apply for my Graduate visa?", ""):
+        assert pc.visa_time_answer(student, q, day) == ""
+    assert "has passed" in pc.visa_time_answer(student, "How long is left on my visa?", date(2029, 1, 1))
+    assert pc.visa_time_answer({}, "How long do I have left on my visa?", day) == ""
+
+
+def test_plan_is_built_on_their_numbers():
+    text = pc.plan_context(pc.clean(PRIYA), "Make me a plan for the next 4 weeks")
+    assert "2 follow-ups that are due" in text and "at most two" in text and "Do not name courses" in text
+    assert pc.plan_context(pc.clean(PRIYA), "How long is left on my visa?") == ""
+    assert "follow-up" not in pc.plan_context({}, "Make me a plan")

@@ -809,6 +809,8 @@ Rewrite the text to be polite, confident, and direct—the standard for the UK m
     student = profile_context.clean(request.profile) if request.mode in profile_context.MODES else {}
     own_periods = profile_context.known_periods(student)
     about_student = profile_context.context(student)
+    if request.mode == "general":
+        about_student += profile_context.plan_context(student, request.message)
     found_jobs, job_query, place = [], None, "london"
 
     # THE VISA INTERCEPTOR: Automatically check the DB if using the Visa mode
@@ -914,7 +916,9 @@ Message: {request.message}"""
                 response, used_model = generate(final_system_prompt + extra + rules_kb.correction_note(problems))
                 rules_check = "regenerated"
                 if find_problems(response):
-                    response, used_model, rules_check = rules_kb.safe_answer(), "none", "fallback"
+                    own_answer = profile_context.visa_time_answer(student, request.message)
+                    response = own_answer or rules_kb.safe_answer(request.message)
+                    used_model, rules_check = "none", "fallback"
     except RuntimeError as e:
         print(f"Chat unavailable: {e}")
         return JSONResponse(

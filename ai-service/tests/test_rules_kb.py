@@ -50,13 +50,22 @@ def test_answer_problems():
     assert any("26,200" in p for p in probs)
 
 
-def test_safe_answer_lists_every_rule_and_no_stale_figure():
-    text = kb.safe_answer(date(2026, 12, 21))
-    for r in kb.RULES:
-        assert r["source"] in text
-    assert kb.find_stale_figures(text) == []
-    assert "not immigration advice" in text
+def test_safe_answer_gives_only_the_rules_asked_about():
+    text = kb.safe_answer("Can I extend my Graduate visa?")
+    assert "cannot be extended" in text and "£" not in text and "settlement" not in text
+    assert "£41,700" in kb.safe_answer("What salary do I need?")
+    for q in ("Can I switch to a Skilled Worker visa, what salary, and when can I settle?", "sponsor", "hello", ""):
+        text = kb.safe_answer(q)
+        assert text.count("\n- ") <= 4 and not kb.find_stale_figures(text) and "GOV.UK" in text
 
+
+def test_special_spaces_and_wordings_of_their_own_time_left_pass():
+    # On 25 Dec 2026 a correct "19 months" was rejected because the model wrote it with a narrow space
+    known = ["19 months", "1 year and 7 months", "1 year"]
+    for text in ("about 19 months", "about 19\u202fmonths", "19\u00a0months", "1\u202fyear and 7\u202fmonths", "1 year, 7 months", "1 year 7 months"):
+        assert not kb.answer_problems(text, known), repr(text)
+    assert kb.answer_problems("about 18\u202fmonths", known)
+    assert kb.answer_problems("at least \u00a3\u202f26,200 [3]")
 
 def test_salaries_from_listings_need_no_citation_but_old_rules_are_still_caught():
     listings = "1. Data Analyst | Example Bank | London | £38,700 | 2 years experience"

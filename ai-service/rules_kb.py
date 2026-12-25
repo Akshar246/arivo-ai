@@ -44,9 +44,10 @@ RULES = [
         "id": "graduate_when_to_apply",
         "text": "You can only apply for a Graduate visa after you have successfully completed your course AND your university "
                 "has told the Home Office so. You must hold a Student visa and be in the UK. Someone still studying cannot "
-                "apply yet, so they cannot apply early to beat the 1 January 2027 change. You give the CAS number from "
-                "your Student visa; no new CAS is needed.",
-        "source": GRADUATE, "checked": "2026-12-23",
+                "apply yet, so they cannot apply early to beat the 1 January 2027 change. The university tells the "
+                "Home Office directly, so there is no completion document to wait for. The main documents are a passport or "
+                "travel document and the CAS number from your Student visa (no new CAS); GOV.UK says some people are asked for more.",
+        "source": GRADUATE, "also": GRADUATE + "/documents-youll-need-to-apply", "checked": "2026-12-25",
     },
     {
         "id": "graduate_no_extension",
@@ -145,7 +146,10 @@ _CITATION = re.compile(r"\[\d{1,2}\]")
 
 
 def _norm(text):
-    return re.sub(r"£\s+", "£", text or "")
+    # Models often write "19 months" with a narrow or non-breaking space, and use special hyphens
+    text = re.sub(r"[\u00a0\u2000-\u200b\u202f]", " ", text or "")
+    text = re.sub(r"[\u2010-\u2012]", "-", text)
+    return re.sub(r"£\s+", "£", text)
 
 
 def find_stale_figures(text):
@@ -191,9 +195,11 @@ def answer_problems(text, known_periods=(), listings=""):
         stale = [f"states the out-of-date figure {f}" for f in find_stale_figures(text) if f not in _norm(listings)]
         return stale + harmful_advice(text)
     problems = [f"states the out-of-date figure {f}" for f in find_stale_figures(text)] + harmful_advice(text)
-    unsourced = text or ""
+    unsourced = _norm(text)
     for period in sorted(known_periods, key=len, reverse=True):
-        unsourced = re.sub(rf"\b{re.escape(period)}\b", "", unsourced, flags=re.I)
+        # "1 year and 7 months" may also be written "1 year, 7 months" or "1 year 7 months"
+        pattern = re.escape(period).replace(re.escape(" and "), r"(?:,? and|,)? ").replace(r"\ ", " ")
+        unsourced = re.sub(rf"\b{pattern}\b", "", unsourced, flags=re.I)
     if _MONEY_OR_PERIOD.search(unsourced) and not _CITATION.search(text or ""):
         problems.append("gives figures or time periods without citing a checked rule")
     return problems
@@ -209,14 +215,33 @@ def correction_note(problems):
     )
 
 
-def safe_answer(today=None):
-    """Shown instead of a model answer that still fails the check: the checked rules themselves."""
-    today = today or date.today()
-    items = "\n".join(f"- {r['text']} ([source]({r['source']}), checked {r['checked']})" for r in RULES)
+# Which rules a question is about, for the fallback answer
+_TOPICS = (
+    (re.compile(r"graduate (?:visa|route)|after (?:my |i )?(?:degree|course|graduat\w+|studies)", re.I),
+     ("graduate_length", "graduate_when_to_apply", "graduate_no_extension")),
+    (re.compile(r"salar\w+|threshold|going rate|new entrant|paid|£", re.I),
+     ("skilled_worker_standard_salary", "skilled_worker_new_entrant")),
+    (re.compile(r"settle\w*|ilr|indefinite|permanent|10.year|ten.year", re.I),
+     ("settlement_ten_years", "settlement_five_year_salary")),
+    (re.compile(r"certificate|\bcos\b", re.I), ("certificate_of_sponsorship",)),
+    (re.compile(r"switch\w*|skilled worker", re.I), ("switch_inside_uk", "certificate_of_sponsorship")),
+    (re.compile(r"register|licen[cs]e\w*|sponsor\w*", re.I), ("sponsor_register", "certificate_of_sponsorship")),
+)
+_MAX_FALLBACK_RULES = 4
+
+
+def safe_answer(question=""):
+    """Shown instead of a model answer that still fails the check: the checked rules the question is about."""
+    ids = []
+    for pattern, rule_ids in _TOPICS:
+        if pattern.search(question or ""):
+            ids += [r for r in rule_ids if r not in ids]
+    chosen = [r for i in ids[:_MAX_FALLBACK_RULES] for r in RULES if r["id"] == i]
+    advice = "check GOV.UK and talk to your university's international student advice team."
+    if not chosen:
+        return f"I couldn't put together an answer I'm confident is accurate just now. Try asking it another way, or {advice}"
+    items = "\n".join(f"- {r['text']} ([source]({r['source']}), checked {r['checked']})" for r in chosen)
     return (
         "I couldn't put together an answer I'm confident is accurate just now, so here are the checked UK rules "
-        "that usually apply to questions like yours:\n\n"
-        + items
-        + "\n\nThis is general information, not immigration advice. For your own situation, check GOV.UK and talk "
-        "to your university's international student advice team."
+        f"on this:\n\n{items}\n\nThis is general information, not immigration advice. For your own situation, {advice}"
     )
